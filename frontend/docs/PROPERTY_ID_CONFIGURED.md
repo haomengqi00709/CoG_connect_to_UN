@@ -133,7 +133,7 @@ You can use **any Property ID** you have read access to!
 
 ```bash
 PORT=3002
-REACT_APP_GOOGLE_CLIENT_ID=387291978268-bl0miuhmhh8v0s48pslqhbuap5082q68.apps.googleusercontent.com
+REACT_APP_GOOGLE_CLIENT_ID=<YOUR_GOOGLE_CLIENT_ID>.apps.googleusercontent.com
 REACT_APP_GA_PROPERTY_ID=54516992  # Google Demo Account ✅
 ```
 

@@ -22,13 +22,35 @@ tags:
   - name: Auth
     description: Registration, login, tokens, Google OAuth
   - name: Users
-    description: User profiles, follow/unfollow, leaderboard
+    description: User profiles, follow/unfollow
   - name: Posts
     description: Social posts with images
   - name: Social
     description: Likes and comments
   - name: UserChallenges
     description: Challenge participation — join, complete, verify
+  - name: Challenges
+    description: Challenge catalog — browse and search
+  - name: SDGs
+    description: The 17 UN Sustainable Development Goals
+  - name: Analytics
+    description: Platform-wide analytics and metrics
+  - name: Dashboard
+    description: Dashboard charts and aggregated stats
+  - name: Feed
+    description: User and public post feeds
+  - name: Leaderboard
+    description: User rankings by SDG points
+  - name: Notifications
+    description: In-app notifications
+  - name: Subscriptions
+    description: SDG notification subscriptions
+  - name: Badges
+    description: Achievement badges
+  - name: Research
+    description: Research papers, lessons, and expert submissions
+  - name: Admin
+    description: Admin management endpoints (ADMIN role required)
 components:
   securitySchemes:
     BearerAuth:
@@ -456,7 +478,7 @@ components:
 paths:
   /api/auth/register:
     post:
-      tags: &a1
+      tags:
         - Auth
       summary: Register a new user
       requestBody:
@@ -500,7 +522,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/auth/login:
     post:
-      tags: *a1
+      tags:
+        - Auth
       summary: Log in with email + password
       requestBody:
         content:
@@ -543,7 +566,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/auth/google:
     post:
-      tags: *a1
+      tags:
+        - Auth
       summary: Authenticate with Google ID token
       requestBody:
         content:
@@ -586,7 +610,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/auth/refresh:
     post:
-      tags: *a1
+      tags:
+        - Auth
       summary: Rotate refresh token and issue a new access token
       requestBody:
         content:
@@ -618,7 +643,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/auth/verify:
     post:
-      tags: *a1
+      tags:
+        - Auth
       summary: Verify a Bearer token and return the current user
       security:
         - BearerAuth: []
@@ -652,7 +678,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/auth/logout:
     post:
-      tags: *a1
+      tags:
+        - Auth
       summary: Revoke the current refresh token
       security:
         - BearerAuth: []
@@ -663,7 +690,7 @@ paths:
           description: Not authenticated
   /api/users:
     get:
-      tags: &a2
+      tags:
         - Users
       summary: List users with optional filters
       parameters:
@@ -706,11 +733,11 @@ paths:
                   - data
   /api/users/{id}:
     get:
-      tags: *a2
+      tags:
+        - Users
       summary: Get user by ID
       parameters:
-        - &a3
-          in: path
+        - in: path
           name: id
           required: true
           schema:
@@ -739,12 +766,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
     put:
-      tags: *a2
+      tags:
+        - Users
       summary: Update own profile (name, avatarUrl, bio, password)
       security:
         - BearerAuth: []
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -777,10 +809,15 @@ paths:
           description: Can only update own profile
   /api/users/{id}/profile:
     get:
-      tags: *a2
+      tags:
+        - Users
       summary: Get user profile with leaderboard stats
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Profile with stats
@@ -792,12 +829,17 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/users/{id}/follow:
     post:
-      tags: *a2
+      tags:
+        - Users
       summary: Follow a user
       security:
         - BearerAuth: []
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Followed
@@ -805,21 +847,31 @@ paths:
           description: Not authenticated
   /api/users/{id}/unfollow:
     post:
-      tags: *a2
+      tags:
+        - Users
       summary: Unfollow a user
       security:
         - BearerAuth: []
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Unfollowed
   /api/users/{id}/followers:
     get:
-      tags: *a2
+      tags:
+        - Users
       summary: Get followers of a user
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
         - in: query
           name: limit
           schema:
@@ -830,10 +882,15 @@ paths:
           description: Follower list
   /api/users/{id}/following:
     get:
-      tags: *a2
+      tags:
+        - Users
       summary: Get users that this user is following
       parameters:
-        - *a3
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
         - in: query
           name: limit
           schema:
@@ -844,7 +901,7 @@ paths:
           description: Following list
   /api/posts:
     get:
-      tags: &a4
+      tags:
         - Posts
       summary: Get public posts feed
       parameters:
@@ -864,14 +921,12 @@ paths:
               - PUBLIC
               - PRIVATE
             default: PUBLIC
-        - &a6
-          in: query
+        - in: query
           name: limit
           schema:
             type: integer
             default: 20
-        - &a7
-          in: query
+        - in: query
           name: offset
           schema:
             type: integer
@@ -896,7 +951,8 @@ paths:
                   - success
                   - data
     post:
-      tags: *a4
+      tags:
+        - Posts
       summary: Create a new post (with optional images)
       security:
         - BearerAuth: []
@@ -930,11 +986,11 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/posts/{id}:
     get:
-      tags: *a4
+      tags:
+        - Posts
       summary: Get post by ID with like/comment counts and images
       parameters:
-        - &a5
-          in: path
+        - in: path
           name: id
           required: true
           schema:
@@ -963,12 +1019,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
     put:
-      tags: *a4
+      tags:
+        - Posts
       summary: Update post caption, SDG or visibility
       security:
         - BearerAuth: []
       parameters:
-        - *a5
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -986,12 +1047,17 @@ paths:
         "404":
           description: Not found
     delete:
-      tags: *a4
+      tags:
+        - Posts
       summary: Delete a post
       security:
         - BearerAuth: []
       parameters:
-        - *a5
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Deleted
@@ -999,7 +1065,8 @@ paths:
           description: Not found
   /api/posts/user/{userId}:
     get:
-      tags: *a4
+      tags:
+        - Posts
       summary: Get posts by a specific user
       parameters:
         - in: path
@@ -1007,14 +1074,22 @@ paths:
           required: true
           schema:
             type: string
-        - *a6
-        - *a7
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
       responses:
         "200":
           description: Post list
   /api/social/likes:
     post:
-      tags: &a8
+      tags:
         - Social
       summary: Like a post
       security:
@@ -1034,7 +1109,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
     delete:
-      tags: *a8
+      tags:
+        - Social
       summary: Unlike a post
       security:
         - BearerAuth: []
@@ -1048,23 +1124,21 @@ paths:
           description: Post unliked
   /api/social/posts/{postId}/likes:
     get:
-      tags: *a8
+      tags:
+        - Social
       summary: Get users who liked a post
       parameters:
-        - &a9
-          in: path
+        - in: path
           name: postId
           required: true
           schema:
             type: string
-        - &a10
-          in: query
+        - in: query
           name: limit
           schema:
             type: integer
             default: 50
-        - &a11
-          in: query
+        - in: query
           name: offset
           schema:
             type: integer
@@ -1074,10 +1148,15 @@ paths:
           description: Like list
   /api/social/posts/{postId}/likes/count:
     get:
-      tags: *a8
+      tags:
+        - Social
       summary: Get like count for a post
       parameters:
-        - *a9
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Like count
@@ -1102,7 +1181,8 @@ paths:
                   - data
   /api/social/comments:
     post:
-      tags: *a8
+      tags:
+        - Social
       summary: Create a comment (supports threaded replies via parentId)
       security:
         - BearerAuth: []
@@ -1122,22 +1202,35 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/social/posts/{postId}/comments:
     get:
-      tags: *a8
+      tags:
+        - Social
       summary: Get top-level comments on a post (excludes replies)
       parameters:
-        - *a9
-        - *a10
-        - *a11
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
       responses:
         "200":
           description: Comment list with reply counts
   /api/social/comments/{id}:
     get:
-      tags: *a8
+      tags:
+        - Social
       summary: Get a single comment
       parameters:
-        - &a12
-          in: path
+        - in: path
           name: id
           required: true
           schema:
@@ -1148,12 +1241,17 @@ paths:
         "404":
           description: Not found
     put:
-      tags: *a8
+      tags:
+        - Social
       summary: Edit a comment
       security:
         - BearerAuth: []
       parameters:
-        - *a12
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -1172,18 +1270,24 @@ paths:
         "404":
           description: Not found
     delete:
-      tags: *a8
+      tags:
+        - Social
       summary: Soft-delete a comment
       security:
         - BearerAuth: []
       parameters:
-        - *a12
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Comment deleted
   /api/social/comments/{parentId}/replies:
     get:
-      tags: *a8
+      tags:
+        - Social
       summary: Get replies to a comment
       parameters:
         - in: path
@@ -1191,14 +1295,22 @@ paths:
           required: true
           schema:
             type: string
-        - *a10
-        - *a11
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
       responses:
         "200":
           description: Reply list
   /api/user-challenges:
     get:
-      tags: &a13
+      tags:
         - UserChallenges
       summary: List user challenge participations with filters
       parameters:
@@ -1233,7 +1345,8 @@ paths:
           description: UserChallenge list
   /api/user-challenges/join:
     post:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Join a challenge
       security:
         - BearerAuth: []
@@ -1253,11 +1366,11 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/user-challenges/{id}:
     get:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Get a user challenge by ID
       parameters:
-        - &a14
-          in: path
+        - in: path
           name: id
           required: true
           schema:
@@ -1268,12 +1381,17 @@ paths:
         "404":
           description: Not found
     put:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Update editable fields on a user challenge
       security:
         - BearerAuth: []
       parameters:
-        - *a14
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -1309,23 +1427,33 @@ paths:
         "200":
           description: Updated
     delete:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Delete a user challenge
       security:
         - BearerAuth: []
       parameters:
-        - *a14
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Deleted
   /api/user-challenges/{id}/complete:
     post:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Submit a challenge completion with proof and impact data
       security:
         - BearerAuth: []
       parameters:
-        - *a14
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -1342,12 +1470,17 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
   /api/user-challenges/{id}/verify:
     post:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Verify a completed challenge (EXPERT / ADMIN only)
       security:
         - BearerAuth: []
       parameters:
-        - *a14
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -1358,12 +1491,17 @@ paths:
           description: Challenge verified
   /api/user-challenges/{id}/reject:
     post:
-      tags: *a13
+      tags:
+        - UserChallenges
       summary: Reject a completed challenge (EXPERT / ADMIN only)
       security:
         - BearerAuth: []
       parameters:
-        - *a14
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -1378,3 +1516,1580 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/challenges:
+    get:
+      tags:
+        - Challenges
+      summary: List challenges with optional filters
+      parameters:
+        - in: query
+          name: sdg
+          schema:
+            type: string
+          description: Filter by SDG ID
+        - in: query
+          name: difficulty
+          schema:
+            type: string
+            enum:
+              - BEGINNER
+              - INTERMEDIATE
+              - ADVANCED
+              - EXPERT
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: isActive
+          schema:
+            type: boolean
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Challenge list
+  /api/challenges/top:
+    get:
+      tags:
+        - Challenges
+      summary: Get top challenges by completion count
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Top challenges
+  /api/challenges/stats:
+    get:
+      tags:
+        - Challenges
+      summary: Get challenge statistics overview
+      responses:
+        "200":
+          description: Challenge stats
+  /api/challenges/performance:
+    get:
+      tags:
+        - Challenges
+      summary: Get challenge performance analysis
+      responses:
+        "200":
+          description: Performance analysis
+  /api/challenges/search:
+    get:
+      tags:
+        - Challenges
+      summary: Search challenges by keyword
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Search results
+  /api/challenges/difficulty/{difficulty}:
+    get:
+      tags:
+        - Challenges
+      summary: Get challenges filtered by difficulty
+      parameters:
+        - in: path
+          name: difficulty
+          required: true
+          schema:
+            type: string
+            enum:
+              - BEGINNER
+              - INTERMEDIATE
+              - ADVANCED
+              - EXPERT
+      responses:
+        "200":
+          description: Challenges by difficulty
+  /api/challenges/code/{code}:
+    get:
+      tags:
+        - Challenges
+      summary: Get challenge by challenge code
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge found
+        "404":
+          description: Not found
+  /api/challenges/{id}:
+    get:
+      tags:
+        - Challenges
+      summary: Get challenge by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge found
+        "404":
+          description: Not found
+  /api/challenges/{id}/progress:
+    patch:
+      tags:
+        - Challenges
+      summary: Update proof/notes/quantity on caller's UserChallenge record
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                proofUrl:
+                  type: string
+                  format: uri
+                notes:
+                  type: string
+                  maxLength: 2000
+                quantity:
+                  type: number
+                unit:
+                  type: string
+                  maxLength: 50
+                impactDescription:
+                  type: string
+                  maxLength: 1000
+      responses:
+        "200":
+          description: Progress updated
+        "404":
+          description: Challenge not joined
+  /api/sdgs:
+    get:
+      tags:
+        - SDGs
+      summary: Get all 17 SDGs
+      responses:
+        "200":
+          description: SDG list (cached 1 h)
+  /api/sdgs/{id}:
+    get:
+      tags:
+        - SDGs
+      summary: Get SDG by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: SDG found
+        "404":
+          description: Not found
+  /api/sdgs/{id}/details:
+    get:
+      tags:
+        - SDGs
+      summary: Get SDG with detailed stats and completion counts
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: SDG with stats
+  /api/sdgs/{id}/challenges:
+    get:
+      tags:
+        - SDGs
+      summary: Get challenges mapped to an SDG
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge list
+  /api/sdgs/{id}/actions:
+    get:
+      tags:
+        - SDGs
+      summary: Real-time completions feed for an SDG
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Recent completions
+  /api/sdgs/{id}/stats:
+    get:
+      tags:
+        - SDGs
+      summary: Time-series stats for an SDG
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Time-series stats
+  /api/sdgs/{id}/target-progress:
+    get:
+      tags:
+        - SDGs
+      summary: Live progress metrics against SDG targets
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Target progress
+  /api/analytics/dashboard:
+    get:
+      tags:
+        - Analytics
+      summary: Overall dashboard summary statistics
+      responses:
+        "200":
+          description: Dashboard summary
+  /api/analytics/leaderboard:
+    get:
+      tags:
+        - Analytics
+      summary: Top users by SDG points
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Leaderboard
+  /api/analytics/users/{userId}/rank:
+    get:
+      tags:
+        - Analytics
+      summary: Get rank and stats for a user
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User rank
+  /api/analytics/users/{userId}/timeline:
+    get:
+      tags:
+        - Analytics
+      summary: User activity timeline
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: interval
+          schema:
+            type: string
+          description: day | week | month
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Activity timeline
+  /api/analytics/sdgs:
+    get:
+      tags:
+        - Analytics
+      summary: All SDGs with statistics
+      responses:
+        "200":
+          description: SDG stats
+  /api/analytics/sdgs/top:
+    get:
+      tags:
+        - Analytics
+      summary: Top SDGs by completion count
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Top SDGs
+  /api/analytics/sdgs/distribution:
+    get:
+      tags:
+        - Analytics
+      summary: SDG distribution (pie chart data)
+      responses:
+        "200":
+          description: Distribution data
+  /api/analytics/sdgs/{sdgId}:
+    get:
+      tags:
+        - Analytics
+      summary: Stats for a specific SDG
+      parameters:
+        - in: path
+          name: sdgId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: SDG stats
+  /api/analytics/challenges:
+    get:
+      tags:
+        - Analytics
+      summary: Challenge performance statistics
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Challenge performance
+  /api/analytics/challenges/top:
+    get:
+      tags:
+        - Analytics
+      summary: Top performing challenges
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Top challenges
+  /api/analytics/challenges/sdgs:
+    get:
+      tags:
+        - Analytics
+      summary: Challenges with their SDG mappings
+      parameters:
+        - in: query
+          name: is_active
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenges with SDGs
+  /api/analytics/challenges/{challengeId}:
+    get:
+      tags:
+        - Analytics
+      summary: Stats for a specific challenge
+      parameters:
+        - in: path
+          name: challengeId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge stats
+  /api/analytics/timeline/completions:
+    get:
+      tags:
+        - Analytics
+      summary: Completions timeline for charts
+      parameters:
+        - in: query
+          name: interval
+          schema:
+            type: string
+          description: day | week | month
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 30
+      responses:
+        "200":
+          description: Timeline data
+  /api/analytics/recent/completions:
+    get:
+      tags:
+        - Analytics
+      summary: Recent completions across all users
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent completions
+  /api/analytics/recent/users:
+    get:
+      tags:
+        - Analytics
+      summary: Recent user registrations
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent users
+  /api/analytics/moderation:
+    get:
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      summary: Moderation workload metrics (ANALYST/ADMIN)
+      responses:
+        "200":
+          description: Moderation metrics
+        "403":
+          description: Forbidden
+  /api/analytics/refresh:
+    post:
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      summary: Manually refresh materialized views (ANALYST/ADMIN)
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+          description: "summary | analytics | all (default: all)"
+      responses:
+        "200":
+          description: Refresh results
+        "400":
+          description: Invalid type
+        "403":
+          description: Forbidden
+  /api/analytics/experts:
+    get:
+      tags:
+        - Analytics
+      security:
+        - BearerAuth: []
+      summary: Expert contribution quality metrics (ANALYST/ADMIN)
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Expert stats
+        "403":
+          description: Forbidden
+  /api/dashboard/summary:
+    get:
+      tags:
+        - Dashboard
+      summary: Overall summary stats
+      responses:
+        "200":
+          description: Overall summary stats
+  /api/dashboard/analytics:
+    get:
+      tags:
+        - Dashboard
+      summary: Comprehensive analytics
+      responses:
+        "200":
+          description: Comprehensive analytics
+  /api/dashboard/trends:
+    get:
+      tags:
+        - Dashboard
+      summary: Trend data
+      responses:
+        "200":
+          description: Trend data
+  /api/dashboard/leaderboard:
+    get:
+      tags:
+        - Dashboard
+      summary: Leaderboard data
+      responses:
+        "200":
+          description: Leaderboard data
+  /api/dashboard/impact:
+    get:
+      tags:
+        - Dashboard
+      summary: Total impact metrics
+      responses:
+        "200":
+          description: Total impact metrics
+  /api/dashboard/impact-distribution:
+    get:
+      tags:
+        - Dashboard
+      summary: Impact distribution over time
+      responses:
+        "200":
+          description: Impact distribution over time
+  /api/dashboard/geographic:
+    get:
+      tags:
+        - Dashboard
+      summary: Geographic impact data
+      responses:
+        "200":
+          description: Geographic impact data
+  /api/dashboard/user-stats:
+    get:
+      tags:
+        - Dashboard
+      summary: User participation statistics
+      responses:
+        "200":
+          description: User participation statistics
+  /api/dashboard/user-growth:
+    get:
+      tags:
+        - Dashboard
+      summary: User growth timeline (A1)
+      responses:
+        "200":
+          description: User growth timeline (A1)
+  /api/dashboard/completion-rates:
+    get:
+      tags:
+        - Dashboard
+      summary: Challenge completion rates (B1)
+      responses:
+        "200":
+          description: Challenge completion rates (B1)
+  /api/dashboard/sdg-impact-timeline:
+    get:
+      tags:
+        - Dashboard
+      summary: SDG impact over 12 months (C2)
+      responses:
+        "200":
+          description: SDG impact over 12 months (C2)
+  /api/dashboard/social-engagement:
+    get:
+      tags:
+        - Dashboard
+      summary: Social engagement timeline (A3)
+      responses:
+        "200":
+          description: Social engagement timeline (A3)
+  /api/dashboard/top-contributors-sdg:
+    get:
+      tags:
+        - Dashboard
+      summary: Top contributors by SDG (D1)
+      responses:
+        "200":
+          description: Top contributors by SDG (D1)
+  /api/dashboard/verification-status:
+    get:
+      tags:
+        - Dashboard
+      summary: Verification status breakdown (B3)
+      responses:
+        "200":
+          description: Verification status breakdown (B3)
+  /api/dashboard/avg-completion-time:
+    get:
+      tags:
+        - Dashboard
+      summary: Average challenge completion time (B4)
+      responses:
+        "200":
+          description: Average challenge completion time (B4)
+  /api/dashboard/points-distribution:
+    get:
+      tags:
+        - Dashboard
+      summary: Points distribution histogram (G1)
+      responses:
+        "200":
+          description: Points distribution histogram (G1)
+  /api/dashboard/difficulty-distribution:
+    get:
+      tags:
+        - Dashboard
+      summary: Challenge difficulty distribution
+      responses:
+        "200":
+          description: Challenge difficulty distribution
+  /api/dashboard/user-type-comparison:
+    get:
+      tags:
+        - Dashboard
+      summary: USER vs EXPERT comparison
+      responses:
+        "200":
+          description: USER vs EXPERT comparison
+  /api/dashboard/streak-analysis:
+    get:
+      tags:
+        - Dashboard
+      summary: User activity streaks
+      responses:
+        "200":
+          description: User activity streaks
+  /api/dashboard/completion-time-heatmap:
+    get:
+      tags:
+        - Dashboard
+      summary: Completion patterns by day/hour
+      responses:
+        "200":
+          description: Completion patterns by day/hour
+  /api/dashboard/cohort-retention:
+    get:
+      tags:
+        - Dashboard
+      summary: Cohort retention analysis
+      responses:
+        "200":
+          description: Cohort retention analysis
+  /api/dashboard/challenge-popularity-trends:
+    get:
+      tags:
+        - Dashboard
+      summary: Challenge popularity over time
+      responses:
+        "200":
+          description: Challenge popularity over time
+  /api/dashboard/urban-rural-participation:
+    get:
+      tags:
+        - Dashboard
+      summary: Urban vs rural participation
+      responses:
+        "200":
+          description: Urban vs rural participation
+  /api/dashboard/comment-analytics:
+    get:
+      tags:
+        - Dashboard
+      summary: Comment engagement metrics
+      responses:
+        "200":
+          description: Comment engagement metrics
+  /api/dashboard/sdg-co-occurrence:
+    get:
+      tags:
+        - Dashboard
+      summary: SDG co-occurrence matrix
+      responses:
+        "200":
+          description: SDG co-occurrence matrix
+  /api/dashboard/top-locations:
+    get:
+      tags:
+        - Dashboard
+      summary: Top locations by activity
+      responses:
+        "200":
+          description: Top locations by activity
+  /api/dashboard/follow-network:
+    get:
+      tags:
+        - Dashboard
+      summary: Social network metrics
+      responses:
+        "200":
+          description: Social network metrics
+  /api/dashboard/regional-sdg-distribution:
+    get:
+      tags:
+        - Dashboard
+      summary: Regional SDG activity
+      responses:
+        "200":
+          description: Regional SDG activity
+  /api/dashboard/global-impact-map:
+    get:
+      tags:
+        - Dashboard
+      summary: Global choropleth map data
+      responses:
+        "200":
+          description: Global choropleth map data
+  /api/dashboard/sdg-target-achievement:
+    get:
+      tags:
+        - Dashboard
+      summary: SDG target achievement tracking
+      responses:
+        "200":
+          description: SDG target achievement tracking
+  /api/feed/user/{userId}:
+    get:
+      tags:
+        - Feed
+      summary: User's personalized feed (posts from followed users + own posts)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Personalized feed
+  /api/feed/public:
+    get:
+      tags:
+        - Feed
+      summary: Public feed — all public posts
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Public feed
+  /api/leaderboard:
+    get:
+      tags:
+        - Leaderboard
+      summary: Top users ranked by SDG points (from materialized view)
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Leaderboard with rank, points, completions
+  /api/notifications:
+    get:
+      tags:
+        - Notifications
+      security:
+        - BearerAuth: []
+      summary: List notifications (newest first)
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+      responses:
+        "200":
+          description: Paginated notifications
+  /api/notifications/count:
+    get:
+      tags:
+        - Notifications
+      security:
+        - BearerAuth: []
+      summary: Unread notification count (for badge)
+      responses:
+        "200":
+          description: Unread count
+  /api/notifications/read-all:
+    patch:
+      tags:
+        - Notifications
+      security:
+        - BearerAuth: []
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Updated count
+  /api/notifications/{id}/read:
+    patch:
+      tags:
+        - Notifications
+      security:
+        - BearerAuth: []
+      summary: Mark a single notification as read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated notification
+        "404":
+          description: Not found
+  /api/notifications/{id}:
+    delete:
+      tags:
+        - Notifications
+      security:
+        - BearerAuth: []
+      summary: Delete a notification
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+  /api/subscriptions:
+    get:
+      tags:
+        - Subscriptions
+      security:
+        - BearerAuth: []
+      summary: Get current user's subscribed SDGs
+      responses:
+        "200":
+          description: Subscribed SDG list
+    put:
+      tags:
+        - Subscriptions
+      security:
+        - BearerAuth: []
+      summary: Bulk-replace all subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sdgIds:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 17
+              required:
+                - sdgIds
+      responses:
+        "200":
+          description: Subscriptions updated
+        "400":
+          description: Unknown SDG IDs
+  /api/subscriptions/{sdgId}:
+    post:
+      tags:
+        - Subscriptions
+      security:
+        - BearerAuth: []
+      summary: Subscribe to an SDG (idempotent)
+      parameters:
+        - in: path
+          name: sdgId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Subscribed
+        "404":
+          description: SDG not found
+    delete:
+      tags:
+        - Subscriptions
+      security:
+        - BearerAuth: []
+      summary: Unsubscribe from an SDG
+      parameters:
+        - in: path
+          name: sdgId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unsubscribed
+  /api/badges:
+    get:
+      tags:
+        - Badges
+      summary: All badge definitions ordered by category and threshold (cached 1 h)
+      responses:
+        "200":
+          description: Badge list
+  /api/badges/me:
+    get:
+      tags:
+        - Badges
+      security:
+        - BearerAuth: []
+      summary: Current user's earned badges
+      responses:
+        "200":
+          description: Earned badges
+  /api/badges/user/{userId}:
+    get:
+      tags:
+        - Badges
+      summary: Get badges earned by a specific user
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User badges
+  /api/research:
+    get:
+      tags:
+        - Research
+      summary: List published research papers
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+        - in: query
+          name: sdgId
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: tag
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated paper list
+  /api/research/feed:
+    get:
+      tags:
+        - Research
+      summary: Latest published papers (subscription-boosted)
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+        - in: query
+          name: sdgId
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Research feed
+  /api/research/{id}:
+    get:
+      tags:
+        - Research
+      summary: Get research paper with lessons
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paper detail
+        "404":
+          description: Not found
+    put:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Update paper metadata (EXPERT owner or ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+        "403":
+          description: Forbidden
+    delete:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Archive a research paper (ADMIN only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Archived
+        "403":
+          description: Forbidden
+  /api/research/lessons:
+    get:
+      tags:
+        - Research
+      summary: List published lessons
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: sdg_id
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lesson list
+  /api/research/lessons/{id}:
+    get:
+      tags:
+        - Research
+      summary: Get a single lesson
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lesson found
+        "404":
+          description: Not found
+    put:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Update lesson (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+        "403":
+          description: Forbidden
+  /api/research/{id}/lessons:
+    get:
+      tags:
+        - Research
+      summary: Get all lessons for a paper
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lessons
+    post:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Create a lesson for a paper (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Lesson created
+        "403":
+          description: Forbidden
+  /api/research/submissions:
+    get:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Own submissions (EXPERT) or all (ADMIN)
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+      responses:
+        "200":
+          description: Submission list
+    post:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Create draft submission with research paper (EXPERT)
+      responses:
+        "201":
+          description: Submission created
+        "409":
+          description: Duplicate DOI
+  /api/research/submissions/{id}:
+    get:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Get submission by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Submission
+        "404":
+          description: Not found
+    put:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Update or submit for review (EXPERT)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+                submit:
+                  type: boolean
+      responses:
+        "200":
+          description: Updated
+  /api/research/submissions/{id}/review:
+    post:
+      tags:
+        - Research
+      security:
+        - BearerAuth: []
+      summary: Approve / reject submission (ADMIN)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                    - request_changes
+                reviewNotes:
+                  type: string
+              required:
+                - action
+      responses:
+        "200":
+          description: Reviewed
+        "403":
+          description: Forbidden
+  /api/admin/dashboard:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Admin dashboard overview — stats, recent actions, top challenges (Requires ADMIN role (Bearer JWT or
+        X-Admin-Key header))
+      responses:
+        "200":
+          description: Admin dashboard data
+        "401":
+          description: Unauthorized
+  /api/admin/challenges:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: List all challenges with completion stats (Requires ADMIN role (Bearer JWT or X-Admin-Key header))
+      parameters:
+        - in: query
+          name: sdgId
+          schema:
+            type: string
+        - in: query
+          name: difficulty
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge list with stats
+    post:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Create a challenge
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Validation error
+  /api/admin/challenges/{id}:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Get challenge by ID (admin view)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Challenge
+        "404":
+          description: Not found
+    put:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Update challenge fields
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated
+        "404":
+          description: Not found
+    delete:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Delete challenge (fails if user participations exist)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "400":
+          description: Has participations
+        "404":
+          description: Not found
+  /api/admin/analytics/report:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Analytics report with date range filter
+      parameters:
+        - in: query
+          name: from_date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to_date
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Monthly actions, SDG breakdown, location, top users
+  /api/admin/users:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: List users with action counts
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: User list
+  /api/admin/users/{id}:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Get user with full stats and challenge history
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User detail
+        "404":
+          description: Not found
+  /api/admin/users/{id}/user-type:
+    patch:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: Change user role
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_type:
+                  type: string
+                  enum:
+                    - USER
+                    - EXPERT
+                    - MODERATOR
+                    - ANALYST
+                    - ORGANIZATION
+                    - RESEARCHER
+                    - PARTNER
+                    - ADMIN
+              required:
+                - user_type
+      responses:
+        "200":
+          description: Updated
+        "404":
+          description: Not found
+  /api/admin/user-challenges:
+    get:
+      tags:
+        - Admin
+      security:
+        - BearerAuth: []
+      summary: List completed user challenges with filters
+      parameters:
+        - in: query
+          name: user_id
+          schema:
+            type: string
+        - in: query
+          name: challenge_id
+          schema:
+            type: string
+        - in: query
+          name: from_date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to_date
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: location
+          schema:
+            type: string
+        - in: query
+          name: verified
+          schema:
+            type: boolean
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: User challenge list

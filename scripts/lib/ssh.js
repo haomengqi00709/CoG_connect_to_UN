@@ -12,9 +12,22 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// ── EC2 connection constants ──────────────────────────────────────────────
+// ── EC2 connection — loaded from backend/.env.remote ─────────────────────
 const SSH_USER = 'ubuntu';
-const SSH_HOST = '15.157.38.92';
+
+function loadEnvRemote(repoRoot) {
+  const envPath = path.join(repoRoot, 'backend', '.env.remote');
+  const vars = {};
+  if (fs.existsSync(envPath)) {
+    fs.readFileSync(envPath, 'utf8')
+      .split('\n')
+      .forEach((line) => {
+        const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+        if (m) vars[m[1]] = m[2].trim();
+      });
+  }
+  return vars;
+}
 
 /** Resolve the SSH key: keys/cogs-ec2.pem in repo, fallback to ~/.ssh */
 function resolveKey(repoRoot) {
@@ -25,9 +38,17 @@ function resolveKey(repoRoot) {
 
 /**
  * Build SSH + rsync helpers pre-configured for the CoGs EC2 instance.
+ * Reads EC2_HOST from backend/.env.remote.
  * @param {string} repoRoot  absolute path to the repo root
  */
 function makeSSH(repoRoot) {
+  const env = loadEnvRemote(repoRoot);
+  const SSH_HOST = env.EC2_HOST;
+  if (!SSH_HOST) {
+    console.error('ERROR: EC2_HOST not set in backend/.env.remote');
+    console.error('       Copy backend/.env.remote.example → backend/.env.remote and fill in values.');
+    process.exit(1);
+  }
   const SSH_KEY = resolveKey(repoRoot);
 
   const ssh = (cmd, opts = {}) =>
@@ -65,4 +86,4 @@ const step = (msg) => {
   console.log(`── ${msg}`);
 };
 
-module.exports = { makeSSH, resolveKey, SSH_USER, SSH_HOST, ok, fail, info, step };
+module.exports = { makeSSH, resolveKey, loadEnvRemote, SSH_USER, ok, fail, info, step };

@@ -15,14 +15,14 @@ const fs = require('fs');
 const path = require('path');
 
 const { confirm } = require('./lib/confirm');
-const { makeSSH, SSH_HOST, ok, fail, info, step } = require('./lib/ssh');
+const { makeSSH, ok, fail, info, step } = require('./lib/ssh');
 
 // ── Paths ──────────────────────────────────────────────────────────────────
 const REPO_ROOT = path.resolve(__dirname, '..');
 const LOCAL_BACKEND = path.resolve(REPO_ROOT, 'backend');
 const LOCKFILE = path.join(REPO_ROOT, 'pnpm-lock.yaml');
 
-const { ssh, rsync, SSH_KEY, SSH_USER } = makeSSH(REPO_ROOT);
+const { ssh, rsync, SSH_KEY, SSH_HOST, SSH_USER } = makeSSH(REPO_ROOT);
 
 // ── Config ─────────────────────────────────────────────────────────────────
 const REMOTE_DIR = '/var/www/sdg-analytics-api';
@@ -45,8 +45,12 @@ fs.readFileSync(envRemote, 'utf8')
     if (m) envVars[m[1]] = m[2].trim();
   });
 
-const RDS_HOST = 'cog-dev-db.chuqgi0cu6p1.ca-central-1.rds.amazonaws.com';
-const RDS_PORT = '5432';
+const RDS_HOST = envVars.RDS_HOST;
+if (!RDS_HOST) {
+  console.error('ERROR: RDS_HOST not set in backend/.env.remote');
+  process.exit(1);
+}
+const RDS_PORT = envVars.RDS_PORT || '5432';
 const DB_NAME = envVars.DB_NAME || 'cog_analytics';
 const DB_USER = envVars.DB_USER || 'cog_db_admin';
 const DB_PASS = envVars.DB_PASSWORD || '';

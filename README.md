@@ -30,9 +30,9 @@ The SDG Dashboard enables users to discover and join real-world sustainability c
 
 ## Live Deployment
 
-**Frontend:** http://15.157.38.92
+**Frontend:** http://<EC2_HOST>
 
-**API:** http://15.157.38.92/api
+**API:** http://<EC2_HOST>/api
 
 ### Hosting Architecture
 
@@ -49,7 +49,7 @@ The SDG Dashboard enables users to discover and join real-world sustainability c
 Browser
    │
    ▼
-EC2 Ubuntu (15.157.38.92)
+EC2 Ubuntu (<EC2_HOST>)
    ├── Nginx :80
    │     ├── /          → serves React build (static files)
    │     └── /api       → proxies to Node.js :3000

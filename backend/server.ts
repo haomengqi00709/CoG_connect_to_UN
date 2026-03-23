@@ -10,6 +10,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import http from 'http';
+import { parse as parseYaml } from 'yaml';
 import 'dotenv/config';
 import { prisma } from './config/prisma.js';
 import Analytics from './models/analytics.model.js';
@@ -44,6 +45,11 @@ app.set('json replacer', (_key: string, value: unknown) => {
 
 // Read api-docs.html once at startup — avoids blocking the event loop on every request
 const _apiDocsRaw = fs.readFileSync(path.join(__dirname, 'public', 'api-docs.html'), 'utf8');
+
+// Parse openapi.yaml → JSON once at startup so Scalar never needs to parse YAML
+const _openapiJson = JSON.parse(
+  JSON.stringify(parseYaml(fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'))),
+);
 
 // Trust the single proxy layer (Nginx) in front of this server.
 // Required for express-rate-limit to correctly read X-Forwarded-For.
@@ -147,23 +153,23 @@ function extractRoutes(app: express.Application): RouteEntry[] {
 // Dynamic values are injected via window.__API_CONFIG__.
 // ---------------------------------------------------------------------------
 app.get(['/', '/api/docs'], (req: Request, res: Response) => {
-  // Derive base URL from the actual request so it works on any host/port
-  const baseUrl = process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
-
-  const config = JSON.stringify({
-    baseUrl,
-    db: {
-      host: process.env.DB_HOST || 'localhost',
-      port: process.env.DB_PORT || '5432',
-      name: process.env.DB_NAME || 'sdg_dashboard',
-      user: process.env.DB_USER || 'aniltv',
-    },
+  // Embed the spec directly in data-configuration so Scalar never makes a
+  // fetch request — eliminates all nginx/port/URL routing issues.
+  const scalarConfig = JSON.stringify({
+    theme: 'purple',
+    layout: 'sidebar',
+    defaultHttpClient: { targetKey: 'javascript', clientKey: 'fetch' },
+    searchHotKey: 'k',
+    spec: { content: _openapiJson },
   });
 
-  const html = _apiDocsRaw.replace(
-    '<script>',
-    `<script>\n    window.__API_CONFIG__ = ${config};\n`,
-  );
+  const html = _apiDocsRaw
+    .replace(/data-url="[^"]*"\s*/g, '')
+    .replace(
+      /data-configuration='[\s\S]*?'/g,
+      `data-configuration='${scalarConfig.replace(/'/g, '&#39;')}'`,
+    );
+
   res.setHeader('Content-Type', 'text/html');
   res.send(html);
 });
@@ -176,6 +182,11 @@ app.get(['/', '/api/docs'], (req: Request, res: Response) => {
 app.get(['/api/openapi.yaml', '/openapi.yaml'], (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/yaml');
   res.sendFile(path.join(__dirname, 'openapi.yaml'));
+});
+
+// Scalar-friendly JSON version — avoids YAML anchor/parser issues in CDN builds
+app.get(['/api/openapi.json', '/openapi.json'], (req: Request, res: Response) => {
+  res.json(_openapiJson);
 });
 
 // ---------------------------------------------------------------------------

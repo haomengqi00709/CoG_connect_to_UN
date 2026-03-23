@@ -34,28 +34,11 @@ const MOCK = process.argv.includes('--mock');
 // No specific flag = full setup (schema + seed + mock)
 const FULL = !RESET && !SCHEMA && !SEED && !MOCK && !DRY_RUN;
 
-// ── Infrastructure config ─────────────────────────────────────────────────
-const SSH_HOST = '15.157.38.92';
-const SSH_PORT = 22;
-const SSH_USER = 'ubuntu';
 const REPO_ROOT = path.resolve(__dirname, '..');
-const SSH_KEY = fs.existsSync(path.join(REPO_ROOT, 'keys', 'cogs-ec2.pem'))
-  ? path.join(REPO_ROOT, 'keys', 'cogs-ec2.pem')
-  : path.join(os.homedir(), '.ssh', 'cogs-ec2.pem');
-
-const RDS_HOST = 'cog-dev-db.chuqgi0cu6p1.ca-central-1.rds.amazonaws.com';
-const RDS_PORT = 5432;
-const LOCAL_PORT = 15432;
-
-const DB_NAME = 'cog_analytics';
-const DB_USER = 'cog_db_admin';
-const DB_PASS = '9Nb7S0wLARntnhSLIw4M';
-const DB_URL = `postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:${LOCAL_PORT}/${DB_NAME}`;
-const DB_ADMIN = `postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:${LOCAL_PORT}/postgres`;
-
 const BACKEND = path.resolve(REPO_ROOT, 'backend');
 const SQL_FILE = path.join(BACKEND, 'prisma', 'sql', 'apply.sql');
 
+// ── Load backend/.env.remote first — all infra config lives there ─────────
 // Parse full .env.remote and inject as env vars into execSync —
 // avoids depending on the `dotenv` CLI being in PATH.
 // .env.remote already has DATABASE_URL=...@127.0.0.1:15432/...?sslmode=no-verify
@@ -69,6 +52,35 @@ if (fs.existsSync(envRemotePath)) {
       const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
       if (m) remoteEnvVars[m[1]] = m[2].trim();
     });
+} else {
+  console.error(`ERROR: backend/.env.remote not found at ${envRemotePath}`);
+  console.error('       Copy backend/.env.remote.example → backend/.env.remote and fill in values.');
+  process.exit(1);
+}
+
+// ── Infrastructure config (all values from .env.remote) ──────────────────
+const SSH_HOST = remoteEnvVars.EC2_HOST;
+const SSH_PORT = 22;
+const SSH_USER = 'ubuntu';
+const SSH_KEY = fs.existsSync(path.join(REPO_ROOT, 'keys', 'cogs-ec2.pem'))
+  ? path.join(REPO_ROOT, 'keys', 'cogs-ec2.pem')
+  : path.join(os.homedir(), '.ssh', 'cogs-ec2.pem');
+
+const RDS_HOST = remoteEnvVars.RDS_HOST;
+const RDS_PORT = 5432;
+const LOCAL_PORT = 15432;
+
+const DB_NAME = remoteEnvVars.DB_NAME || 'cog_analytics';
+const DB_USER = remoteEnvVars.DB_USER;
+const DB_PASS = remoteEnvVars.DB_PASSWORD;
+const DB_URL = `postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:${LOCAL_PORT}/${DB_NAME}`;
+const DB_ADMIN = `postgresql://${DB_USER}:${DB_PASS}@127.0.0.1:${LOCAL_PORT}/postgres`;
+
+// Validate required env vars
+const missing = ['EC2_HOST', 'RDS_HOST', 'DB_USER', 'DB_PASSWORD'].filter((k) => !remoteEnvVars[k]);
+if (missing.length) {
+  console.error(`ERROR: Missing required keys in backend/.env.remote: ${missing.join(', ')}`);
+  process.exit(1);
 }
 const REMOTE_ENV = {
   ...process.env,

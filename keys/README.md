@@ -12,7 +12,7 @@ SSH keys and credentials for CoGs infrastructure.
 
 **Used for:**
 
-- SSH access to the EC2 instance (`15.157.38.92`)
+- SSH access to the EC2 instance (see `EC2_HOST` in `backend/.env.remote`)
 - Opening the RDS SSH tunnel for local development (`pnpm tunnel`)
 - Deploying backend and frontend via SCP
 
@@ -34,7 +34,8 @@ If that file is missing it falls back to `~/.ssh/cogs-ec2.pem`.
 **Verify it works:**
 
 ```bash
-ssh -i ~/.ssh/cogs-ec2.pem ubuntu@15.157.38.92 "echo connected"
+EC2_HOST=$(grep EC2_HOST backend/.env.remote | cut -d= -f2)
+ssh -i ~/.ssh/cogs-ec2.pem ubuntu@$EC2_HOST "echo connected"
 ```
 
 ---
@@ -53,22 +54,24 @@ Keep it running while you use `pnpm dev:remote` or run remote DB commands.
 **Remote database connection string (with tunnel open):**
 
 ```
-postgresql://cog_db_admin:<password>@127.0.0.1:15432/cog_analytics
+postgresql://<DB_USER>:<DB_PASSWORD>@127.0.0.1:15432/<DB_NAME>
 ```
 
-> Password is in `backend/.env.remote` — never commit that file either.
+> All values are in `backend/.env.remote` — never commit that file.
 
 ---
 
 ## Infrastructure quick reference
 
-| Resource           | Value                                                    |
-| ------------------ | -------------------------------------------------------- |
-| EC2 IP             | `15.157.38.92`                                           |
-| EC2 user           | `ubuntu`                                                 |
-| RDS host           | `cog-dev-db.chuqgi0cu6p1.ca-central-1.rds.amazonaws.com` |
-| RDS port           | `5432` (via tunnel: `15432`)                             |
-| DB name            | `cog_analytics`                                          |
-| Backend dir (EC2)  | `/var/www/sdg-analytics-api`                             |
-| Frontend dir (EC2) | `/var/www/html`                                          |
-| Backend port       | `3000` (internal, proxied by nginx)                      |
+See `backend/.env.remote` for actual values.
+
+| Resource           | Key in .env.remote |
+| ------------------ | ------------------ |
+| EC2 IP             | `EC2_HOST`         |
+| EC2 user           | `ubuntu`           |
+| RDS host           | `RDS_HOST`         |
+| RDS port           | `5432` (via tunnel: `15432`) |
+| DB name            | `DB_NAME`          |
+| Backend dir (EC2)  | `/var/www/sdg-analytics-api` |
+| Frontend dir (EC2) | `/var/www/html`    |
+| Backend port       | `3000` (internal, proxied by nginx) |

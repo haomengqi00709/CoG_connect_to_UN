@@ -15,14 +15,14 @@ const fs = require('fs');
 const path = require('path');
 
 const { confirm } = require('./lib/confirm');
-const { makeSSH, SSH_HOST, ok, fail, info, step } = require('./lib/ssh');
+const { makeSSH, ok, fail, info, step } = require('./lib/ssh');
 
 // ── Paths ──────────────────────────────────────────────────────────────────
 const REPO_ROOT = path.resolve(__dirname, '..');
 const LOCAL_BUILD = path.join(REPO_ROOT, 'frontend', 'build');
 const LOCAL_FRONTEND = path.join(REPO_ROOT, 'frontend');
 
-const { ssh, rsync, SSH_KEY, SSH_USER } = makeSSH(REPO_ROOT);
+const { ssh, rsync, SSH_KEY, SSH_HOST, SSH_USER } = makeSSH(REPO_ROOT);
 
 // ── Config ─────────────────────────────────────────────────────────────────
 const REMOTE_DIR = '/var/www/sdg-analytics-frontend'; // nginx: root /var/www/sdg-analytics-frontend (sdg-analytics site)
@@ -30,6 +30,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
 // nginx proxies /api → :3000 — frontend uses same-origin /api, no port needed
 const VITE_API_URL = `http://${SSH_HOST}/api`;
+const VITE_API_BASE = `http://${SSH_HOST}`; // needed by ApiDocs.jsx iframe src
 
 // ── Main ────────────────────────────────────────────────────────────────────
 (async () => {
@@ -64,7 +65,7 @@ const VITE_API_URL = `http://${SSH_HOST}/api`;
     execSync('pnpm --filter frontend build', {
       cwd: REPO_ROOT,
       stdio: 'inherit',
-      env: { ...process.env, VITE_API_URL },
+      env: { ...process.env, VITE_API_URL, VITE_API_BASE },
     });
     const buildDir = path.join(REPO_ROOT, 'frontend', 'build');
     ok(`Vite build complete → frontend/build/ (${fs.readdirSync(buildDir).length} items)`);

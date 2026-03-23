@@ -25,7 +25,7 @@ This document covers how to deploy the CoGs SDG Dashboard to EC2 — both **manu
 Browser
   │
   ▼
-http://15.157.38.92/          nginx :80
+http://<EC2_HOST>/          nginx :80
   │
   ├── /          → /var/www/sdg-analytics-frontend   (React SPA)
   └── /api/*     → http://localhost:3000              (Express API)
@@ -36,7 +36,7 @@ http://15.157.38.92/          nginx :80
                         │
                         ▼
                    AWS RDS PostgreSQL
-                   cog-dev-db.chuqgi0cu6p1.ca-central-1.rds.amazonaws.com
+                   <RDS_HOST>.rds.amazonaws.com
                    database: cog_analytics
 ```
 
@@ -131,8 +131,9 @@ Add each of the following:
 | Secret name          | Where to find the value                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `EC2_SSH_KEY`        | Full contents of `keys/cogs-ec2.pem` (copy the entire file including `-----BEGIN...` and `-----END...` lines) |
-| `EC2_HOST`           | `15.157.38.92`                                                                                                |
-| `DB_USER`            | `cog_db_admin`                                                                                                |
+| `EC2_HOST`           | EC2 instance IP — see `backend/.env.remote`                                                                   |
+| `RDS_HOST`           | RDS endpoint — see `backend/.env.remote`                                                                      |
+| `DB_USER`            | Value of `DB_USER` in `backend/.env.remote`                                                                   |
 | `DB_PASSWORD`        | Value of `DB_PASSWORD` in `backend/.env.remote`                                                               |
 | `DB_NAME`            | `cog_analytics`                                                                                               |
 | `JWT_SECRET`         | Value of `JWT_SECRET` in `backend/.env.remote`                                                                |

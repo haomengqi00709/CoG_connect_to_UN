@@ -15,20 +15,46 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// ── Load backend/.env.remote — all infra config lives there ──────────────
+const REPO_ROOT = path.resolve(__dirname, '..');
+const envRemotePath = path.join(REPO_ROOT, 'backend', '.env.remote');
+const remoteEnvVars = {};
+if (fs.existsSync(envRemotePath)) {
+  fs.readFileSync(envRemotePath, 'utf8')
+    .split('\n')
+    .forEach((line) => {
+      const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
+      if (m) remoteEnvVars[m[1]] = m[2].trim();
+    });
+} else {
+  console.error(`ERROR: backend/.env.remote not found at ${envRemotePath}`);
+  console.error('       Copy backend/.env.remote.example → backend/.env.remote and fill in values.');
+  process.exit(1);
+}
+
 // ── Connection config ──────────────────────────────────────────────────────
-const SSH_HOST = '15.157.38.92';
+const SSH_HOST = remoteEnvVars.EC2_HOST;
 const SSH_PORT = 22;
 const SSH_USER = 'ubuntu';
 
+if (!SSH_HOST) {
+  console.error('ERROR: EC2_HOST not set in backend/.env.remote');
+  process.exit(1);
+}
+
 // Key resolution: repo-local keys/cogs-ec2.pem → ~/.ssh/cogs-ec2.pem
-const REPO_ROOT = path.resolve(__dirname, '..');
 const KEY_IN_REPO = path.join(REPO_ROOT, 'keys', 'cogs-ec2.pem');
 const KEY_IN_SSH = path.join(os.homedir(), '.ssh', 'cogs-ec2.pem');
 const SSH_KEY = fs.existsSync(KEY_IN_REPO) ? KEY_IN_REPO : KEY_IN_SSH;
 
-const RDS_HOST = 'cog-dev-db.chuqgi0cu6p1.ca-central-1.rds.amazonaws.com';
+const RDS_HOST = remoteEnvVars.RDS_HOST;
 const RDS_PORT = 5432;
 const LOCAL_PORT = 15432;
+
+if (!RDS_HOST) {
+  console.error('ERROR: RDS_HOST not set in backend/.env.remote');
+  process.exit(1);
+}
 
 // ── Validate key ──────────────────────────────────────────────────────────
 if (!fs.existsSync(SSH_KEY)) {
@@ -72,7 +98,7 @@ console.log(`  Key:   ${SSH_KEY}`);
   console.log('✅  Tunnel open — keep this terminal running');
   console.log('    Press Ctrl+C to close.\n');
   console.log('    Connect string:');
-  console.log(`    postgresql://cog_db_admin:<pass>@127.0.0.1:${LOCAL_PORT}/cog_analytics\n`);
+  console.log(`    postgresql://${remoteEnvVars.DB_USER || '<DB_USER>'}:<pass>@127.0.0.1:${LOCAL_PORT}/${remoteEnvVars.DB_NAME || 'cog_analytics'}\n`);
 
   server.on('error', (err) => {
     console.error('Tunnel error:', err.message);
