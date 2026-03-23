@@ -104,7 +104,7 @@ EC2 Ubuntu (<EC2_HOST>)
 ## Project Structure
 
 ```
-SDG-Final/
+cogs-analytics/
 ├── package.json                # Monorepo root — start, build, db commands
 ├── pnpm-workspace.yaml         # pnpm workspace config
 │
@@ -189,7 +189,7 @@ Managed by **Prisma** (`backend/prisma/schema.prisma`). Table names are PascalCa
 | `CacheMetadata`                     | Cache TTL tracking                                          |
 | `SchemaMigration`                   | Schema version history                                      |
 
-### DB-only features (`sql_features.sql`)
+### DB-only features (`apply.sql`)
 
 Applied once after `prisma db push` on any fresh database:
 
@@ -234,13 +234,13 @@ Full interactive docs available at `http://localhost:3000/` when the server is r
 ### Prerequisites
 
 - Node.js 22+
-- pnpm 9+
+- pnpm 10+
 - PostgreSQL 14+ (local or AWS RDS via tunnel)
 
 ### 1. Install dependencies
 
 ```bash
-# From the project root (SDG-Final/)
+# From the project root (cogs-analytics/)
 pnpm install
 ```
 
@@ -253,7 +253,7 @@ cp backend/.env.example backend/.env.local
 
 # Frontend
 cp frontend/.env.example frontend/.env.local
-# Fill in: REACT_APP_API_URL, REACT_APP_API_BASE (default: http://localhost:3000)
+# Fill in: VITE_API_URL, VITE_API_BASE (default: http://localhost:3000/api)
 ```
 
 ### 3. Set up the database
@@ -274,11 +274,7 @@ pnpm db:setup
 pnpm db:setup:mock
 ```
 
-After any fresh setup, apply DB-only features (triggers, views, indexes):
-
-```bash
-psql $DATABASE_URL -f backend/prisma/sql/apply.sql
-```
+> All setup commands automatically apply DB-only features (views, triggers, indexes) via `apply.sql`.
 
 ### 4. Start both servers
 
@@ -291,7 +287,7 @@ Or run each separately:
 
 ```bash
 pnpm backend    # backend only  (tsx watch + .env.local)
-pnpm frontend   # frontend only (react-scripts + .env.local)
+pnpm frontend   # frontend only (vite + .env.local)
 ```
 
 ---
@@ -315,7 +311,7 @@ pnpm frontend   # frontend only (react-scripts + .env.local)
 ## Build
 
 ```bash
-# Build both backend (tsc) and frontend (react-scripts)
+# Build both backend (tsc) and frontend (vite)
 pnpm build
 
 # TypeScript check only (no emit)
@@ -329,22 +325,32 @@ pnpm typecheck
 ### Backend to EC2
 
 ```bash
-cd backend
-# Build TypeScript
-npm run build
-# Deploy dist/ to EC2 via your preferred method (rsync / scp)
-# Restart PM2 on server:
-pm2 restart sdg-backend
+# Validate first (builds TS, checks SSH, no changes)
+pnpm deploy:backend:dry
+
+# Deploy (build → rsync dist/ + prisma/ → write .env → pnpm install → PM2 restart)
+pnpm deploy:backend
 ```
 
 ### Frontend to EC2 (Nginx)
 
 ```bash
-cd frontend
-npm run build
-# Copy build/ to EC2 Nginx web root:
-rsync -av build/ ubuntu@<EC2_IP>:/var/www/html/
+# Validate first (builds Vite, checks SSH + nginx, no changes)
+pnpm deploy:frontend:dry
+
+# Deploy (build → rsync build/ → nginx reload)
+pnpm deploy:frontend
 ```
+
+### Deploy both
+
+```bash
+pnpm deploy:all:dry   # dry run both
+pnpm deploy:all       # deploy backend then frontend
+```
+
+> All deploy scripts read `EC2_HOST` and credentials from `backend/.env.remote`.
+> See `DEPLOYMENT.md` for full setup instructions and GitHub Actions auto-deploy.
 
 ---
 
@@ -364,11 +370,14 @@ rsync -av build/ ubuntu@<EC2_IP>:/var/www/html/
 
 ### Frontend (`.env.local`)
 
-| Variable             | Description                                             |
-| -------------------- | ------------------------------------------------------- |
-| `REACT_APP_API_URL`  | Backend API base URL (e.g. `http://localhost:3000/api`) |
-| `REACT_APP_API_BASE` | Backend root URL (e.g. `http://localhost:3000`)         |
-| `PORT`               | Frontend dev server port (default: 3002)                |
+| Variable                | Description                                             |
+| ----------------------- | ------------------------------------------------------- |
+| `VITE_API_URL`          | Backend API base URL (e.g. `http://localhost:3000/api`) |
+| `VITE_API_BASE`         | Backend root URL (e.g. `http://localhost:3000`)         |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth client ID                                  |
+| `VITE_ADMIN_KEY`        | Admin key (must match backend `ADMIN_KEY`)              |
+| `VITE_GA_PROPERTY_ID`   | Google Analytics property ID (optional)                 |
+| `PORT`                  | Frontend dev server port (default: 3002)                |
 
 ---
 
