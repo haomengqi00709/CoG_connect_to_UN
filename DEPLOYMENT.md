@@ -31,7 +31,7 @@ http://<EC2_HOST>/          nginx :80
   └── /api/*     → http://localhost:3000              (Express API)
                         │
                         ▼
-                   PM2: sdg-analytics-api  (port 3000)
+                   PM2: sdg-api  (port 3000)
                    dist/server.js  (compiled TypeScript)
                         │
                         ▼
@@ -101,7 +101,7 @@ pnpm deploy:frontend:dry
 ```bash
 pnpm deploy:backend    # build TS → rsync → pnpm install → PM2 restart
 pnpm deploy:frontend   # build Vite → rsync → nginx reload
-pnpm deploy            # both in sequence
+pnpm deploy:all        # both in sequence
 ```
 
 Both scripts show a **confirmation prompt** before deploying.
@@ -221,11 +221,8 @@ pnpm install
 # Open SSH tunnel to RDS (keep this terminal open)
 pnpm tunnel
 
-# Start backend against remote DB
-pnpm dev:remote
-
-# Start frontend (separate terminal)
-pnpm frontend
+# Start backend + frontend against remote DB (separate terminal)
+pnpm start:remote
 ```
 
 Or against local PostgreSQL:
