@@ -1,0 +1,10 @@
+-- Migration: Expand user_type enum
+-- Adds MODERATOR, ANALYST, ORGANIZATION, RESEARCHER, PARTNER
+-- Run once against the live database:
+--   psql $DATABASE_URL -f migrations/001_expand_user_type.sql
+
+ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'MODERATOR';
+ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'ANALYST';
+ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'ORGANIZATION';
+ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'RESEARCHER';
+ALTER TYPE user_type ADD VALUE IF NOT EXISTS 'PARTNER';

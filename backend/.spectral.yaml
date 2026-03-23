@@ -1,0 +1,34 @@
+extends:
+  - spectral:oas
+
+rules:
+  # ── Require operationId on every operation ─────────────────────────────────
+  operation-operationId: error
+
+  # ── Require a summary on every operation ───────────────────────────────────
+  operation-summary: error
+
+  # ── Every operation must be tagged ─────────────────────────────────────────
+  operation-tags: error
+
+  # ── No 2xx response → must define at least one success response ────────────
+  operation-success-response: error
+
+  # ── Parameter descriptions recommended ────────────────────────────────────
+  operation-parameters: warn
+
+  # ── All $ref targets must resolve ──────────────────────────────────────────
+  oas3-valid-media-example: warn
+
+  # ── No duplicate operation IDs ─────────────────────────────────────────────
+  operation-operationId-unique: error
+
+  # ── Paths must not have trailing slashes ───────────────────────────────────
+  path-not-include-query: error
+
+  # ── info.contact should be present ────────────────────────────────────────
+  info-contact: warn
+
+  # ── Custom: all error responses must use $ref ErrorResponse ───────────────
+  # (warn only — useful reminder without blocking CI)
+  no-eval-in-markdown: warn

@@ -1,0 +1,20 @@
+# CSV exports (generated, not source)
+exports/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment
+.env
+
+# SSH keys
+keys/
+*.pem
+
+# Node
+node_modules/
+package-lock.json

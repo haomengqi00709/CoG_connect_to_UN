@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Impact Dashboard — Sitemap</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; }
+
+    /* ── TopBar — matches React TopBar component ── */
+    .topbar {
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-inner {
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 4px; }
+    .topbar-home {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: .875rem; font-weight: 500; color: #4b5563;
+      padding: 6px 12px; border-radius: 6px;
+      text-decoration: none; margin-right: 8px;
+      transition: color .15s, background .15s;
+    }
+    .topbar-home:hover { color: #2563eb; background: #f9fafb; }
+    .topbar-home svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .topbar-divider { width: 1px; height: 20px; background: #e5e7eb; margin-right: 8px; }
+    .topbar-nav { display: flex; align-items: center; gap: 4px; }
+    .topbar-link {
+      display: inline-block;
+      font-size: .875rem; font-weight: 500; color: #4b5563;
+      padding: 6px 12px; border-radius: 6px;
+      text-decoration: none;
+      transition: color .15s, background .15s;
+    }
+    .topbar-link:hover { color: #2563eb; background: #f9fafb; }
+    .topbar-link.active { background: #eff6ff; color: #2563eb; }
+    /* ── User avatar (mirrors UserAvatarButton) ── */
+    .topbar-right { display: flex; align-items: center; position: relative; }
+
+    .ua-login {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: .875rem; font-weight: 600; color: white;
+      background: linear-gradient(to right, #3b82f6, #9333ea);
+      text-decoration: none; transition: opacity .15s;
+    }
+    .ua-login:hover { opacity: .9; }
+
+    .ua-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 6px 8px; border-radius: 12px; border: none; cursor: pointer;
+      background: #f3f4f6; transition: background .15s;
+    }
+    .ua-btn:hover { background: #e5e7eb; }
+
+    .ua-avatar {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: .875rem; font-weight: 700;
+      overflow: hidden; ring: 2px solid rgba(255,255,255,.3);
+    }
+    .ua-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .ua-info { display: none; text-align: left; }
+    @media (min-width: 1280px) { .ua-info { display: block; } }
+    .ua-name { font-size: .875rem; font-weight: 600; color: #111827; line-height: 1.2; }
+    .ua-role { font-size: .75rem; color: #6b7280; line-height: 1.2; }
+
+    .ua-chevron { width: 14px; height: 14px; color: #9ca3af; transition: transform .2s; flex-shrink: 0; }
+    .ua-chevron.open { transform: rotate(180deg); }
+
+    .ua-dropdown {
+      display: none; position: absolute; right: 0; top: calc(100% + 8px);
+      width: 208px; z-index: 100;
+      background: white; border: 1px solid #e5e7eb;
+      border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,.12);
+      overflow: hidden;
+    }
+    .ua-dropdown.open { display: block; }
+
+    .ua-dd-header { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; }
+    .ua-dd-header .dd-name { font-size: .875rem; font-weight: 600; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ua-dd-header .dd-email { font-size: .75rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .ua-dd-body { padding: 4px 0; }
+    .ua-dd-item {
+      width: 100%; display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; font-size: .875rem; color: #374151;
+      background: none; border: none; cursor: pointer; text-align: left;
+      text-decoration: none; transition: background .15s, color .15s;
+    }
+    .ua-dd-item:hover { background: #eff6ff; color: #2563eb; }
+    .ua-dd-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .ua-dd-divider { border-top: 1px solid #f3f4f6; padding: 4px 0; }
+    .ua-dd-logout { color: #dc2626; }
+    .ua-dd-logout:hover { background: #fef2f2; color: #dc2626; }
+
+    /* ── Page title (replaces gradient header) ── */
+    .page-title { padding: 1.5rem 0 .25rem; }
+    .page-title h1 { font-size: 1.5rem; font-weight: 700; color: #1e293b; }
+    .page-title p { margin-top: .3rem; font-size: .9rem; color: #64748b; }
+
+    .container { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* Legend */
+    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 2rem; }
+    .legend-item { display: flex; align-items: center; gap: .5rem; font-size: .85rem; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+    .badge-public  { background: #dcfce7; color: #166534; }
+    .badge-auth    { background: #fef3c7; color: #92400e; }
+    .badge-admin   { background: #ede9fe; color: #5b21b6; }
+    .badge-tab     { background: #e0f2fe; color: #075985; }
+    .badge-view    { background: #fce7f3; color: #9d174d; }
+
+    /* Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 1.25rem; }
+
+    /* Section cards */
+    .section { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); overflow: hidden; }
+    .section-header { padding: .85rem 1.1rem; display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: .9rem; border-bottom: 1px solid #f1f5f9; }
+    .section-icon { font-size: 1.1rem; }
+
+    .section-header.public  { background: #f0fdf4; color: #15803d; }
+    .section-header.social  { background: #fff7ed; color: #c2410c; }
+    .section-header.challenge { background: #f0f9ff; color: #0369a1; }
+    .section-header.sdg     { background: #fdf4ff; color: #7e22ce; }
+    .section-header.analytics { background: #fff1f2; color: #be123c; }
+    .section-header.admin   { background: #f5f3ff; color: #6d28d9; }
+    .section-header.auth    { background: #fffbeb; color: #b45309; }
+
+    /* Route rows */
+    .route { display: flex; align-items: flex-start; gap: .75rem; padding: .65rem 1.1rem; border-bottom: 1px solid #f8fafc; }
+    .route:last-child { border-bottom: none; }
+    .route-path { font-family: 'SF Mono', 'Fira Mono', monospace; font-size: .78rem; color: #1d4ed8; font-weight: 600; min-width: 185px; }
+    .route-info { flex: 1; }
+    .route-name { font-size: .82rem; font-weight: 600; color: #334155; }
+    .route-desc { font-size: .75rem; color: #64748b; margin-top: 2px; }
+
+    /* Sub-items (tabs / views) */
+    .sub-items { padding: 0 1.1rem .5rem 1.1rem; }
+    .sub-header { font-size: .72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; padding: .4rem 0 .25rem; }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .3rem; }
+    .sub-item { font-size: .73rem; padding: .25rem .5rem; border-radius: 5px; background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+    .sub-item .view-id { font-family: monospace; font-size: .68rem; color: #94a3b8; display: block; }
+
+    /* Wide section — full width */
+    .full-width { grid-column: 1 / -1; }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; padding: .75rem 1.1rem 1rem; }
+    .analytics-section { }
+    .analytics-section-title { font-size: .73rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .35rem; }
+    .analytics-view { font-size: .75rem; padding: .22rem .45rem; margin-bottom: .2rem; border-radius: 4px; background: #fdf4ff; color: #6d28d9; border: 1px solid #e9d5ff; display: flex; justify-content: space-between; align-items: center; }
+    .analytics-view span { font-family: monospace; font-size: .65rem; color: #a78bfa; }
+
+    /* Nav bar visual */
+    .nav-section { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 1.1rem; margin-bottom: 1.25rem; }
+    .nav-section h3 { font-size: .85rem; font-weight: 700; color: #475569; margin-bottom: .75rem; }
+    .nav-bar { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .6rem .8rem; background: #1e293b; border-radius: 8px; }
+    .nav-item { font-size: .78rem; color: #e2e8f0; padding: .3rem .65rem; border-radius: 5px; background: rgba(255,255,255,.1); }
+    .nav-item.active { background: #2563eb; color: white; }
+    .nav-item.admin-item { background: linear-gradient(90deg,#7c3aed,#db2777); color: white; }
+    .nav-divider { color: #475569; font-size: .7rem; }
+
+    .stats-bar { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .stat-chip { background: white; border-radius: 8px; padding: .5rem 1rem; font-size: .82rem; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+    .stat-chip strong { color: #1d4ed8; }
+
+    h2 { font-size: 1rem; font-weight: 700; color: #475569; margin: 1.5rem 0 .75rem; text-transform: uppercase; letter-spacing: .06em; }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <!-- Home button — matches React TopBar exactly -->
+      <a href="/" class="topbar-home">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        Home
+      </a>
+      <div class="topbar-divider"></div>
+      <span style="font-size:.875rem; font-weight:600; color:#1e293b;">Site Map</span>
+    </div>
+    <div class="topbar-right" id="topbar-user"><!-- rendered by JS --></div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- Page title -->
+  <div class="page-title">
+    <h1>🌍 Site Map</h1>
+    <p>Complete route and navigation structure &nbsp;·&nbsp; SDG Impact Platform</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar" style="margin-top:1.5rem">
+    <div class="stat-chip">Total Routes: <strong>31</strong></div>
+    <div class="stat-chip">Public: <strong>23</strong></div>
+    <div class="stat-chip">Protected (Auth): <strong>8</strong></div>
+    <div class="stat-chip">Advanced Analytics Views: <strong>40</strong></div>
+    <div class="stat-chip">Analytics Tabs: <strong>8</strong></div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="badge badge-public">Public</span> No auth required</div>
+    <div class="legend-item"><span class="badge badge-auth">Protected</span> Login required</div>
+    <div class="legend-item"><span class="badge badge-admin">Admin</span> Admin + Login required</div>
+    <div class="legend-item"><span class="badge badge-tab">Tab</span> In-page tab</div>
+    <div class="legend-item"><span class="badge badge-view">View</span> Sidebar view</div>
+  </div>
+
+  <!-- Nav bar -->
+  <div class="nav-section">
+    <h3>Main Navigation Bar <small style="font-weight:400;color:#94a3b8">(hidden on /, /login, /register, /advanced-analytics, /user-analytics)</small></h3>
+    <div class="nav-bar">
+      <div class="nav-item">🌍 Logo → /dashboard</div>
+      <div class="nav-divider">|</div>
+      <div class="nav-item">Home /</div>
+      <div class="nav-item">Dashboard /dashboard</div>
+      <div class="nav-item">Feed /feed</div>
+      <div class="nav-item">Challenges /challenges</div>
+      <div class="nav-item">Community /users</div>
+      <div class="nav-item">Leaderboard /leaderboard</div>
+      <div class="nav-item">Analytics /analytics</div>
+      <div class="nav-item">About /about</div>
+      <div class="nav-item admin-item">👑 Admin /admin</div>
+      <div class="nav-divider">|</div>
+      <div class="nav-item">🔍 Search</div>
+      <div class="nav-item active">👤 User Menu ▾</div>
+    </div>
+  </div>
+
+  <!-- Primary routes grid -->
+  <h2>Pages &amp; Routes</h2>
+  <div class="grid">
+
+    <!-- Auth -->
+    <div class="section">
+      <div class="section-header auth"><span class="section-icon">🔐</span>Authentication</div>
+      <div class="route">
+        <div class="route-path">/login</div>
+        <div class="route-info">
+          <div class="route-name">Login <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Email/password login. Redirects back to originating page after success.</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/register</div>
+        <div class="route-info">
+          <div class="route-name">Register <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Create a new account</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/oauth-callback</div>
+        <div class="route-info">
+          <div class="route-name">OAuth Callback <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Handles Google OAuth redirect</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Public -->
+    <div class="section">
+      <div class="section-header public"><span class="section-icon">🏠</span>Public Pages</div>
+      <div class="route">
+        <div class="route-path">/</div>
+        <div class="route-info">
+          <div class="route-name">Home Page <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Landing page with links to Dashboard, Advanced Analytics, User Analytics</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/dashboard</div>
+        <div class="route-info">
+          <div class="route-name">Dashboard <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Legacy main dashboard with SDG overview</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/about</div>
+        <div class="route-info">
+          <div class="route-name">About <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">About the SDG Impact Dashboard platform</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/search</div>
+        <div class="route-info">
+          <div class="route-name">Search <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Global search across challenges, users, SDGs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SDG -->
+    <div class="section">
+      <div class="section-header sdg"><span class="section-icon">🎯</span>SDGs</div>
+      <div class="route">
+        <div class="route-path">/sdg/:id</div>
+        <div class="route-info">
+          <div class="route-name">SDG Detail <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Individual SDG page with targets, indicators, and challenges</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Challenges -->
+    <div class="section">
+      <div class="section-header challenge"><span class="section-icon">💪</span>Challenges</div>
+      <div class="route">
+        <div class="route-path">/challenges</div>
+        <div class="route-info">
+          <div class="route-name">Challenge Explorer <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Browse and filter all available challenges</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/challenge/:id</div>
+        <div class="route-info">
+          <div class="route-name">Challenge Detail <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Challenge details, SDG mappings, join button</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/challenge/:id/complete</div>
+        <div class="route-info">
+          <div class="route-name">Complete Challenge <span class="badge badge-auth">Protected</span></div>
+          <div class="route-desc">Submit proof and quantity for a completed challenge</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/challenges/my</div>
+        <div class="route-info">
+          <div class="route-name">My Challenges <span class="badge badge-auth">Protected</span></div>
+          <div class="route-desc">Personal dashboard of active and completed challenges</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/action/submit</div>
+        <div class="route-info">
+          <div class="route-name">Submit Action <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Legacy action submission form</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Social -->
+    <div class="section">
+      <div class="section-header social"><span class="section-icon">👥</span>Social &amp; Community</div>
+      <div class="route">
+        <div class="route-path">/feed</div>
+        <div class="route-info">
+          <div class="route-name">Feed <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Social feed with posts, likes, and comments</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/profile/:id</div>
+        <div class="route-info">
+          <div class="route-name">User Profile <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Public profile with stats, SDG contributions, posts</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/profile/edit</div>
+        <div class="route-info">
+          <div class="route-name">Edit Profile <span class="badge badge-auth">Protected</span></div>
+          <div class="route-desc">Update name, username, bio, avatar</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/users</div>
+        <div class="route-info">
+          <div class="route-name">User List <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Browse all platform users, follow/unfollow</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/leaderboard</div>
+        <div class="route-info">
+          <div class="route-name">Leaderboard <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Global rankings by points and completions</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin -->
+    <div class="section">
+      <div class="section-header admin"><span class="section-icon">👑</span>Admin <small style="font-weight:400;font-size:.75rem;opacity:.7">(all protected)</small></div>
+      <div class="route">
+        <div class="route-path">/admin</div>
+        <div class="route-info">
+          <div class="route-name">Admin Dashboard <span class="badge badge-admin">Admin</span></div>
+          <div class="route-desc">Overview stats, quick actions, recent activity</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/admin/challenges</div>
+        <div class="route-info">
+          <div class="route-name">Manage Challenges <span class="badge badge-admin">Admin</span></div>
+          <div class="route-desc">Create, edit, delete challenges with SDG mappings</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/admin/actions</div>
+        <div class="route-info">
+          <div class="route-name">Manage Actions <span class="badge badge-admin">Admin</span></div>
+          <div class="route-desc">View all user challenge completions, filter, export CSV</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/admin/users</div>
+        <div class="route-info">
+          <div class="route-name">Manage Users <span class="badge badge-admin">Admin</span></div>
+          <div class="route-desc">View and manage all platform users</div>
+        </div>
+      </div>
+      <div class="route">
+        <div class="route-path">/admin/analytics</div>
+        <div class="route-info">
+          <div class="route-name">Admin Analytics <span class="badge badge-admin">Admin</span></div>
+          <div class="route-desc">Admin-level platform analytics</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics tabs -->
+    <div class="section">
+      <div class="section-header analytics"><span class="section-icon">📊</span>Analytics <code style="font-size:.72rem;font-weight:400">/analytics</code></div>
+      <div class="route" style="padding-bottom:.25rem">
+        <div class="route-path">/analytics</div>
+        <div class="route-info">
+          <div class="route-name">Analytics Page <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Platform statistics with 8 tabs</div>
+        </div>
+      </div>
+      <div class="sub-items">
+        <div class="sub-header">Tabs <span class="badge badge-tab">?tab=</span></div>
+        <div class="sub-grid">
+          <div class="sub-item">Overview <span class="view-id">default</span></div>
+          <div class="sub-item">Leaderboard <span class="view-id">leaderboard</span></div>
+          <div class="sub-item">SDGs <span class="view-id">sdgs</span></div>
+          <div class="sub-item">Challenges <span class="view-id">challenges</span></div>
+          <div class="sub-item">Engagement <span class="view-id">engagement</span></div>
+          <div class="sub-item">Performance <span class="view-id">performance</span></div>
+          <div class="sub-item">Community <span class="view-id">community</span></div>
+          <div class="sub-item">Geographic <span class="view-id">geographic</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Analytics -->
+    <div class="section">
+      <div class="section-header analytics"><span class="section-icon">🏆</span>User Analytics <code style="font-size:.72rem;font-weight:400">/user-analytics</code></div>
+      <div class="route">
+        <div class="route-path">/user-analytics</div>
+        <div class="route-info">
+          <div class="route-name">User Analytics <span class="badge badge-public">Public</span></div>
+          <div class="route-desc">Personal performance dashboard — percentile rank, points, activity timeline, global leaderboard</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- Advanced Analytics — full width -->
+  <h2>Advanced Analytics <code style="font-size:.8rem;font-weight:400;color:#6d28d9">/advanced-analytics?view=</code></h2>
+  <div class="section full-width">
+    <div class="section-header analytics" style="background:#fdf4ff;color:#7e22ce"><span class="section-icon">🔬</span>Advanced Analytics — 40 Views via Sidebar Navigation <span class="badge badge-public" style="margin-left:.5rem">Public</span></div>
+    <div class="analytics-grid">
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Overview</div>
+        <div class="analytics-view">Dashboard <span>dashboard</span></div>
+        <div class="analytics-view">Performance Summary <span>performance</span></div>
+        <div class="analytics-view">Alerts <span>alerts</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">User Analytics</div>
+        <div class="analytics-view">User Performance <span>user-performance</span></div>
+        <div class="analytics-view">Engagement Overview <span>engagement</span></div>
+        <div class="analytics-view">Activity Patterns <span>activity-patterns</span></div>
+        <div class="analytics-view">Churn Risk <span>churn-risk</span></div>
+        <div class="analytics-view">Retention Metrics <span>retention</span></div>
+        <div class="analytics-view">User Segmentation <span>segmentation</span></div>
+        <div class="analytics-view">Cohort Analysis <span>cohort-analysis</span></div>
+        <div class="analytics-view">User Journey <span>user-journey</span></div>
+        <div class="analytics-view">Acquisition Sources <span>acquisition</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Challenge Analytics</div>
+        <div class="analytics-view">Completion Rates <span>completion-rates</span></div>
+        <div class="analytics-view">Difficulty Analysis <span>difficulty-analysis</span></div>
+        <div class="analytics-view">Time to Complete <span>time-analysis</span></div>
+        <div class="analytics-view">Popularity Rankings <span>popularity</span></div>
+        <div class="analytics-view">Drop-off Points <span>drop-off</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">SDG Impact</div>
+        <div class="analytics-view">SDG Summary <span>sdg-summary</span></div>
+        <div class="analytics-view">Goal Distribution <span>goal-distribution</span></div>
+        <div class="analytics-view">Target Achievement <span>target-achievement</span></div>
+        <div class="analytics-view">Interconnections <span>interconnections</span></div>
+        <div class="analytics-view">Impact Over Time <span>impact-timeline</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Social Analytics</div>
+        <div class="analytics-view">Post Engagement <span>post-engagement</span></div>
+        <div class="analytics-view">Comment Activity <span>comment-activity</span></div>
+        <div class="analytics-view">Network Graph <span>network-graph</span></div>
+        <div class="analytics-view">Trending Topics <span>trending-topics</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Geographic</div>
+        <div class="analytics-view">Distribution Map <span>distribution-map</span></div>
+        <div class="analytics-view">By Country <span>by-country</span></div>
+        <div class="analytics-view">Regional Trends <span>regional-trends</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Predictive</div>
+        <div class="analytics-view">Forecasting Models <span>forecasting</span></div>
+        <div class="analytics-view">Trend Predictions <span>trend-predictions</span></div>
+        <div class="analytics-view">Risk Alerts <span>risk-alerts</span></div>
+      </div>
+
+      <div class="analytics-section">
+        <div class="analytics-section-title">Other Sections</div>
+        <div class="analytics-view">Growth &amp; Heatmap <span>temporal-analytics</span></div>
+        <div class="analytics-view">Verification &amp; Quality <span>verification-quality</span></div>
+        <div class="analytics-view">Network Overview <span>network-analytics</span></div>
+        <div class="analytics-view">Comparative Analysis <span>comparative-analytics</span></div>
+        <div class="analytics-view">Affinity &amp; Correlations <span>cross-dimensional</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <p style="text-align:center;color:#94a3b8;font-size:.78rem;margin:2rem 0 1rem">SDG Impact Dashboard &nbsp;·&nbsp; Sitemap &nbsp;·&nbsp; 2026</p>
+
+</div>
+
+<script>
+// ─── UserAvatarButton — mirrors the React component, reads from localStorage ───
+(function () {
+  const mount = document.getElementById('topbar-user');
+  if (!mount) return;
+
+  // Read user from localStorage (same key AuthContext uses)
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem('user') || 'null'); } catch {}
+
+  if (!user) {
+    // Not logged in — render "Log In" button
+    mount.innerHTML = `
+      <a href="/login" class="ua-login">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:16px;height:16px">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        Log In
+      </a>`;
+    return;
+  }
+
+  // Build initials from name/username
+  const name     = user.name || user.username || 'User';
+  const initials = name.trim().split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  const role     = user.user_type || user.email || 'Member';
+  const avatarInner = user.avatar_url
+    ? `<img src="${user.avatar_url}" alt="${name}" />`
+    : initials;
+
+  // Chevron SVG
+  const chevronSVG = `<svg class="ua-chevron" id="ua-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+  </svg>`;
+
+  // Dropdown menu items — same links as UserAvatarButton
+  mount.innerHTML = `
+    <button class="ua-btn" id="ua-btn" title="${name}">
+      <div class="ua-avatar">${avatarInner}</div>
+      <div class="ua-info">
+        <div class="ua-name">${name}</div>
+        <div class="ua-role">${role}</div>
+      </div>
+      ${chevronSVG}
+    </button>
+
+    <div class="ua-dropdown" id="ua-dropdown">
+      <div class="ua-dd-header">
+        <div class="dd-name">${name}</div>
+        <div class="dd-email">${user.email || ''}</div>
+      </div>
+      <div class="ua-dd-body">
+        <a href="/profile/${user.id}" class="ua-dd-item">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+          My Profile
+        </a>
+        <a href="/user-analytics" class="ua-dd-item">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          My Analytics
+        </a>
+        <a href="/challenges/my" class="ua-dd-item">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          My Challenges
+        </a>
+      </div>
+      <div class="ua-dd-divider">
+        <button class="ua-dd-item ua-dd-logout" id="ua-logout">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          Log Out
+        </button>
+      </div>
+    </div>`;
+
+  // Toggle dropdown
+  const btn      = document.getElementById('ua-btn');
+  const dropdown = document.getElementById('ua-dropdown');
+  const chevron  = document.getElementById('ua-chevron');
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dropdown.classList.toggle('open');
+    chevron.classList.toggle('open', isOpen);
+  });
+
+  // Close on outside click
+  document.addEventListener('click', () => {
+    dropdown.classList.remove('open');
+    chevron.classList.remove('open');
+  });
+
+  // Log out: clear localStorage and redirect to home
+  document.getElementById('ua-logout').addEventListener('click', () => {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user');
+    window.location.href = '/';
+  });
+})();
+</script>
+</body>
+</html>

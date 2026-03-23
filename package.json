@@ -1,0 +1,85 @@
+{
+  "name": "sdg-dashboard",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SDG Impact Dashboard — monorepo root scripts",
+  "packageManager": "pnpm@10.24.0",
+  "engines": {
+    "node": "22.22.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "help": "node scripts/help.js",
+    "start": "concurrently --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"pnpm --filter sdg-dashboard-backend dev:local\" \"pnpm --filter frontend dev\"",
+    "start:remote": "concurrently --names \"backend,frontend\" --prefix-colors \"cyan,magenta\" \"pnpm --filter sdg-dashboard-backend dev:remote\" \"pnpm --filter frontend dev:remote\"",
+    "backend": "pnpm --filter sdg-dashboard-backend dev:local",
+    "frontend": "pnpm --filter frontend dev",
+    "build": "pnpm --filter sdg-dashboard-backend build && pnpm --filter frontend build",
+    "typecheck": "pnpm --filter sdg-dashboard-backend typecheck",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format",
+    "lp": "pnpm -r exec eslint . --fix && pnpm -r exec prettier --write . && pnpm -r exec tsc --noEmit",
+    "dev:docker": "docker-compose up -d",
+    "tunnel": "node scripts/tunnel.js",
+    "db:remote": "node scripts/db_remote.js",
+    "db:remote:reset": "node scripts/db_remote.js --reset",
+    "db:remote:schema": "node scripts/db_remote.js --schema",
+    "db:remote:seed": "node scripts/db_remote.js --seed",
+    "db:remote:mock": "node scripts/db_remote.js --mock",
+    "db:remote:dry": "node scripts/db_remote.js --dry-run",
+    "deploy:backend": "node scripts/deploy_backend.js",
+    "deploy:backend:dry": "node scripts/deploy_backend.js --dry-run",
+    "deploy:frontend": "node scripts/deploy_frontend.js",
+    "deploy:frontend:dry": "node scripts/deploy_frontend.js --dry-run",
+    "deploy:all": "pnpm deploy:backend && pnpm deploy:frontend",
+    "deploy:all:dry": "pnpm deploy:backend:dry && pnpm deploy:frontend:dry",
+    "db:local:reset": "node scripts/db_local.js --reset",
+    "db:local": "node scripts/db_local.js",
+    "db:local:mock": "node scripts/db_local.js --mock",
+    "db:local:seed": "node scripts/db_local.js --seed",
+    "db:setup:fresh:mock": "node scripts/db_local.js --reset",
+    "db:setup": "pnpm --filter sdg-dashboard-backend prisma:setup",
+    "db:setup:mock": "pnpm --filter sdg-dashboard-backend prisma:setup && pnpm --filter sdg-dashboard-backend prisma:mock",
+    "db:setup:fresh": "pnpm --filter sdg-dashboard-backend prisma:setup:fresh",
+    "db:seed": "pnpm --filter sdg-dashboard-backend prisma:seed",
+    "db:mock": "pnpm --filter sdg-dashboard-backend prisma:mock",
+    "db:reset": "pnpm --filter sdg-dashboard-backend prisma:mock:reset",
+    "prepare": "husky",
+    "deploy:all": "pnpm deploy:backend && pnpm deploy:frontend"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "@typescript-eslint/eslint-plugin": "^8.54.0",
+    "@typescript-eslint/parser": "^8.54.0",
+    "commitizen": "^4.3.1",
+    "concurrently": "^9.1.2",
+    "cz-git": "^1.12.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.6",
+    "prettier": "^3.8.1",
+    "typescript": "^5.3.3"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "lint-staged": {
+    "**/*.{ts,tsx,js,jsx,json,md,css,yaml,yml}": [
+      "prettier --write"
+    ]
+  },
+  "config": {
+    "commitizen": {
+      "path": "node_modules/cz-git"
+    }
+  },
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "pg": "^8.20.0",
+    "tunnel-ssh": "^5.2.0"
+  }
+}

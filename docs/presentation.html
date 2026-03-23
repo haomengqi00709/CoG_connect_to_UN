@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Impact Dashboard — Student Project Submission</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:    #2563eb;
+      --indigo:  #4f46e5;
+      --slate:   #0f172a;
+      --slate2:  #1e293b;
+      --slate3:  #334155;
+      --text:    #f1f5f9;
+      --muted:   #94a3b8;
+      --border:  rgba(255,255,255,0.08);
+      --card:    rgba(255,255,255,0.05);
+      --green:   #22c55e;
+      --amber:   #f59e0b;
+      --red:     #ef4444;
+      --purple:  #a855f7;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--slate);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ── Deck container ── */
+    .deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      padding: 48px 64px;
+      opacity: 0; pointer-events: none;
+      transform: translateX(40px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    .slide.active {
+      opacity: 1; pointer-events: all;
+      transform: translateX(0);
+    }
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-40px);
+    }
+
+    /* ── Slide variants ── */
+    .slide-cover {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f2942 100%);
+      justify-content: center; align-items: flex-start;
+    }
+    .slide-section {
+      background: linear-gradient(135deg, var(--indigo) 0%, #312e81 100%);
+      justify-content: center; align-items: center; text-align: center;
+    }
+    .slide-content {
+      background: var(--slate);
+    }
+    .slide-dark {
+      background: var(--slate2);
+    }
+    .slide-exec {
+      background: linear-gradient(135deg, #0f2942 0%, #1e3a5f 100%);
+    }
+
+    /* ── Typography ── */
+    .label {
+      font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: #60a5fa; margin-bottom: 8px;
+    }
+    h1 { font-size: 3.2rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+    h2 { font-size: 2.2rem; font-weight: 700; line-height: 1.2; }
+    h3 { font-size: 1.35rem; font-weight: 600; }
+    h4 { font-size: 1rem; font-weight: 600; }
+    p  { font-size: .95rem; line-height: 1.65; color: var(--muted); }
+    .lead { font-size: 1.15rem; line-height: 1.6; color: #cbd5e1; }
+
+    .accent { color: #60a5fa; }
+    .accent-green { color: var(--green); }
+    .accent-amber { color: var(--amber); }
+    .accent-purple { color: var(--purple); }
+
+    /* ── Layout helpers ── */
+    .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+    .cols4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+    .mt4  { margin-top: 16px; }
+    .mt6  { margin-top: 24px; }
+    .mt8  { margin-top: 32px; }
+    .mt10 { margin-top: 40px; }
+    .gap4 { gap: 16px; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .gap2 { gap: 8px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+    .card-sm {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+    }
+    .card-accent {
+      border-left: 3px solid #60a5fa;
+    }
+    .card-green  { border-left: 3px solid var(--green); }
+    .card-amber  { border-left: 3px solid var(--amber); }
+    .card-purple { border-left: 3px solid var(--purple); }
+    .card-red    { border-left: 3px solid var(--red); }
+
+    /* ── Stat box ── */
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      text-align: center;
+    }
+    .stat-num { font-size: 2rem; font-weight: 800; color: #60a5fa; line-height: 1; }
+    .stat-label { font-size: .78rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── Tags / badges ── */
+    .tag {
+      display: inline-block;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: .72rem; font-weight: 600;
+    }
+    .tag-blue   { background: rgba(59,130,246,.2); color: #93c5fd; border: 1px solid rgba(59,130,246,.3); }
+    .tag-green  { background: rgba(34,197,94,.2);  color: #86efac; border: 1px solid rgba(34,197,94,.3); }
+    .tag-purple { background: rgba(168,85,247,.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,.3); }
+    .tag-amber  { background: rgba(245,158,11,.2); color: #fcd34d; border: 1px solid rgba(245,158,11,.3); }
+    .tag-red    { background: rgba(239,68,68,.2);  color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+
+    /* ── List ── */
+    .list { list-style: none; }
+    .list li {
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: .88rem; color: #cbd5e1;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .list li:last-child { border-bottom: none; }
+    .list li::before {
+      content: '▸'; color: #60a5fa; flex-shrink: 0; margin-top: 1px;
+    }
+
+    /* ── Table ── */
+    .tbl { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .tbl th {
+      text-align: left; padding: 8px 12px;
+      background: rgba(255,255,255,.05);
+      color: var(--muted); font-weight: 600;
+      font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .tbl td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      color: #cbd5e1;
+    }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tbl tr:hover td { background: rgba(255,255,255,.03); }
+
+    /* ── Progress bar ── */
+    .progress-row { margin-bottom: 12px; }
+    .progress-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: .82rem; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; }
+
+    /* ── SDG pill strip ── */
+    .sdg-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sdg-pill {
+      padding: 4px 10px; border-radius: 20px;
+      font-size: .7rem; font-weight: 700;
+      color: white;
+    }
+
+    /* ── Timeline ── */
+    .timeline { position: relative; padding-left: 24px; }
+    .timeline::before {
+      content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px;
+      width: 2px; background: var(--border);
+    }
+    .tl-item { position: relative; margin-bottom: 20px; }
+    .tl-item::before {
+      content: ''; position: absolute; left: -24px; top: 5px;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #60a5fa; border: 2px solid var(--slate);
+    }
+    .tl-date { font-size: .72rem; color: #60a5fa; font-weight: 700; margin-bottom: 2px; }
+    .tl-title { font-size: .9rem; font-weight: 600; }
+    .tl-desc  { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Architecture box ── */
+    .arch-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+    .arch-arrow {
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 1.2rem;
+    }
+
+    /* ── Cover decorations ── */
+    .cover-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(59,130,246,.15); border: 1px solid rgba(59,130,246,.3);
+      border-radius: 24px; padding: 6px 16px;
+      font-size: .8rem; color: #93c5fd; font-weight: 600;
+      margin-bottom: 24px;
+    }
+    .cover-meta {
+      display: flex; gap: 32px; margin-top: 40px;
+    }
+    .cover-meta-item { font-size: .85rem; }
+    .cover-meta-item .key { color: var(--muted); margin-bottom: 2px; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
+    .cover-meta-item .val { color: var(--text); font-weight: 600; }
+
+    /* ── Section divider ── */
+    .section-num {
+      font-size: 6rem; font-weight: 900;
+      color: rgba(255,255,255,.08); line-height: 1;
+      margin-bottom: 8px;
+    }
+    .section-title { font-size: 2.4rem; font-weight: 800; }
+    .section-sub   { font-size: 1rem; color: rgba(255,255,255,.6); margin-top: 8px; }
+
+    /* ── Nav ── */
+    .nav {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 16px;
+      background: rgba(15,23,42,.9);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 40px;
+      padding: 10px 20px;
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; color: #94a3b8;
+      cursor: pointer; padding: 4px 8px; border-radius: 6px;
+      font-size: .88rem; font-weight: 500;
+      transition: color .2s, background .2s;
+    }
+    .nav-btn:hover { color: #f1f5f9; background: rgba(255,255,255,.08); }
+    .nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .nav-counter { font-size: .82rem; color: #64748b; min-width: 60px; text-align: center; }
+    .nav-progress {
+      width: 120px; height: 3px; background: rgba(255,255,255,.1);
+      border-radius: 2px; overflow: hidden;
+    }
+    .nav-progress-fill {
+      height: 100%; background: #3b82f6; border-radius: 2px;
+      transition: width .35s ease;
+    }
+
+    /* ── Slide number indicator ── */
+    .slide-indicator {
+      position: fixed; top: 20px; right: 28px;
+      font-size: .72rem; color: #475569;
+      z-index: 100;
+    }
+
+    /* ── Section header inside content slides ── */
+    .slide-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 28px;
+    }
+    .slide-header-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; flex-shrink: 0;
+    }
+    .icon-blue   { background: rgba(59,130,246,.15); }
+    .icon-green  { background: rgba(34,197,94,.15); }
+    .icon-purple { background: rgba(168,85,247,.15); }
+    .icon-amber  { background: rgba(245,158,11,.15); }
+    .icon-red    { background: rgba(239,68,68,.15); }
+
+    /* ── Scrollable content area ── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.1) transparent;
+      padding-right: 4px;
+    }
+
+    /* keyboard hint */
+    .kbd-hint {
+      position: fixed; bottom: 80px; right: 28px;
+      font-size: .68rem; color: #334155;
+    }
+  </style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 0 — COVER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-cover active" data-index="0">
+    <div class="cover-badge">
+      <span>🌍</span> Riipen Industry Partner Project · 2024–2025
+    </div>
+    <h1 style="font-size:3.6rem; max-width:720px; line-height:1.05;">
+      SDG Impact<br><span class="accent">Measurement</span><br>Dashboard
+    </h1>
+    <p class="lead mt8" style="max-width:580px;">
+      A full-stack analytics platform tracking community contributions
+      toward the <strong style="color:#f1f5f9">17 UN Sustainable Development Goals</strong>
+      through gamified challenges, social engagement, and
+      data-driven impact measurement.
+    </p>
+    <div class="cover-meta">
+      <div class="cover-meta-item">
+        <div class="key">Student</div>
+        <div class="val">Nishitha Thatha Anil</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="key">Program</div>
+        <div class="val">Data Analytics · Riipen</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="key">Submission</div>
+        <div class="val">March 2025</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="key">Status</div>
+        <div class="val" style="color: var(--green);">✓ Live Deployment</div>
+      </div>
+    </div>
+    <div style="margin-top:40px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="tag tag-blue">React 19</span>
+      <span class="tag tag-green">Node.js + Express</span>
+      <span class="tag tag-purple">PostgreSQL 17 (AWS RDS)</span>
+      <span class="tag tag-amber">AWS EC2 + Nginx</span>
+      <span class="tag tag-blue">50+ Analytics Endpoints</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       SLIDE 1 — TABLE OF CONTENTS
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-dark" data-index="1">
+    <div class="label">Overview</div>
+    <h2>What's in this presentation</h2>
+    <div class="cols2 mt8">
+      <div class="card card-accent">
+        <div class="label" style="color:#60a5fa;">Section 1</div>
+        <h3>Project Brief &amp; Work Plan</h3>
+        <p class="mt4">Scope, objectives, assumptions, risks, and timeline</p>
+      </div>
+      <div class="card card-green">
+        <div class="label" style="color:var(--green);">Section 2</div>
+        <h3>Midpoint Progress Update</h3>
+        <p class="mt4">Data models, early visualizations, identified blockers</p>
+      </div>
+      <div class="card card-purple">
+        <div class="label" style="color:var(--purple);">Section 3</div>
+        <h3>Final Analytics Prototype</h3>
+        <p class="mt4">Cleaned datasets, aggregation logic, dashboards</p>
+      </div>
+      <div class="card card-amber">
+        <div class="label" style="color:var(--amber);">Section 4</div>
+        <h3>Executive Presentation</h3>
+        <p class="mt4">Plain-language summary for non-technical audiences</p>
+      </div>
+    </div>
+    <div class="card card-red mt6">
+      <div class="label" style="color:var(--red);">Section 5</div>
+      <h3>Process Documentation</h3>
+      <p class="mt4">Data schema, design decisions, future integration notes</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION 1 DIVIDER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-index="2">
+    <div class="section-num">01</div>
+    <div class="section-title">Project Brief<br>&amp; Work Plan</div>
+    <div class="section-sub">Scope · Objectives · Assumptions · Risks · Timeline</div>
+  </div>
+
+  <!-- SLIDE 3 — Problem Statement -->
+  <div class="slide slide-content" data-index="3">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">🎯</div>
+      <div>
+        <div class="label">Section 1 — Project Brief</div>
+        <h2>Problem Statement</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <div class="card card-accent">
+          <h4>The Challenge</h4>
+          <p class="mt4">
+            Organizations and individuals working toward the UN SDGs lack a unified
+            platform to <strong style="color:#f1f5f9">track, verify, and visualize</strong> their
+            real-world contributions. Impact data is siloed, unverified, and impossible
+            to aggregate meaningfully.
+          </p>
+        </div>
+        <div class="card card-green mt6">
+          <h4>The Opportunity</h4>
+          <p class="mt4">
+            Build a data platform that collects challenge completion records,
+            maps them to specific SDG targets, and surfaces insights through
+            interactive analytics — bridging the gap between individual action
+            and global impact measurement.
+          </p>
+        </div>
+      </div>
+      <div>
+        <h4 style="margin-bottom:12px; color:var(--muted);">Project Scope</h4>
+        <ul class="list">
+          <li>Full-stack web application (frontend + backend + database)</li>
+          <li>User authentication with role-based access (User / Expert / Admin)</li>
+          <li>SDG challenge system with completion tracking</li>
+          <li>Social layer (posts, likes, comments, follows)</li>
+          <li>50+ analytics endpoints with real-time dashboards</li>
+          <li>Admin console for platform management</li>
+          <li>Database explorer for direct data inspection</li>
+          <li>Cloud deployment on AWS (EC2 + RDS)</li>
+        </ul>
+        <div class="card card-amber mt6">
+          <h4>Out of Scope</h4>
+          <p class="mt4" style="font-size:.82rem;">
+            Blockchain proof system (designed, not yet implemented) ·
+            Mobile native apps · Real-time WebSocket push notifications
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4 — Assumptions & Risks -->
+  <div class="slide slide-dark" data-index="4">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-amber">⚠️</div>
+      <div>
+        <div class="label">Section 1 — Project Brief</div>
+        <h2>Assumptions &amp; Risks</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Assumptions</h4>
+        <div class="card-sm card mt4">
+          <span class="tag tag-blue">Data</span>
+          <p class="mt4">SDG challenge data can be seeded from publicly available UN sources and supplemented with synthetic data for testing</p>
+        </div>
+        <div class="card-sm card mt4">
+          <span class="tag tag-green">Infrastructure</span>
+          <p class="mt4">AWS Free Tier / student credits sufficient for EC2 t2.micro + RDS db.t3.micro for prototype deployment</p>
+        </div>
+        <div class="card-sm card mt4">
+          <span class="tag tag-purple">Users</span>
+          <p class="mt4">Generated seed data (~8,000 users, ~25,000 posts, ~238,000 likes) is sufficient to demonstrate meaningful analytics patterns</p>
+        </div>
+        <div class="card-sm card mt4">
+          <span class="tag tag-amber">Security</span>
+          <p class="mt4">SSH tunnel + private RDS VPC provides adequate security for a student prototype; production would require VPC private subnets + WAF</p>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Risks &amp; Mitigations</h4>
+        <table class="tbl">
+          <thead>
+            <tr><th>Risk</th><th>Likelihood</th><th>Mitigation</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>RDS cold-start latency on free tier</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td>HTTP cache headers (SWR), API-level caching</td>
+            </tr>
+            <tr>
+              <td>Large seed data causes slow queries</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td>18 indexes defined; EXPLAIN ANALYZE validated</td>
+            </tr>
+            <tr>
+              <td>JWT secret exposure</td>
+              <td><span class="tag tag-green">Low</span></td>
+              <td>Env vars only; never committed to git</td>
+            </tr>
+            <tr>
+              <td>Rate limiting blocks analytics bulk requests</td>
+              <td><span class="tag tag-red">High</span></td>
+              <td>Production limit raised to 2000 req/15min</td>
+            </tr>
+            <tr>
+              <td>EC2 instance reboot resets env</td>
+              <td><span class="tag tag-green">Low</span></td>
+              <td>PM2 startup hook persists across reboots</td>
+            </tr>
+            <tr>
+              <td>CORS misconfiguration in prod</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td>ALLOWED_ORIGINS env var; Nginx only proxies /api</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5 — Timeline -->
+  <div class="slide slide-content" data-index="5">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-green">📅</div>
+      <div>
+        <div class="label">Section 1 — Project Brief</div>
+        <h2>Project Timeline</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-date">Week 1–2</div>
+          <div class="tl-title">Project Setup &amp; Planning</div>
+          <div class="tl-desc">Requirements gathering, tech stack selection, DB schema design, project repo init</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Week 3–4</div>
+          <div class="tl-title">Database &amp; Backend Foundation</div>
+          <div class="tl-desc">Schema creation, seed data, Express API scaffold, JWT auth, core CRUD endpoints</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Week 5–6</div>
+          <div class="tl-title">Frontend Core</div>
+          <div class="tl-desc">React app, routing, Auth context, Dashboard, SDG pages, Challenge explorer</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Week 7–8</div>
+          <div class="tl-title">Analytics Layer</div>
+          <div class="tl-desc">50+ analytics endpoints, Chart.js dashboards, Advanced Analytics page with 35+ views</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-date">Week 9–10</div>
+          <div class="tl-title">Social Features &amp; Admin</div>
+          <div class="tl-desc">Feed, profiles, follow system, likes/comments, Admin console, Database explorer</div>
+        </div>
+        <div class="tl-item" style="margin-bottom:0;">
+          <div class="tl-date">Week 11–12</div>
+          <div class="tl-title">Deployment &amp; Polish</div>
+          <div class="tl-desc">AWS EC2 + RDS deployment, Nginx config, PM2, performance tuning, seed data scale-up</div>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Deliverables</h4>
+        <ul class="list">
+          <li>Deployed web application (live on AWS)</li>
+          <li>PostgreSQL database with 15 tables, 5 views, 18 indexes</li>
+          <li>REST API: 80+ endpoints across 12 route modules</li>
+          <li>Advanced Analytics: 35+ dashboard views</li>
+          <li>Admin console with user management</li>
+          <li>Database Explorer with SQL runner</li>
+          <li>ER Diagram (interactive, dbdiagram.io)</li>
+          <li>Blockchain proof architecture (documented)</li>
+          <li>Automated DB setup + deploy scripts</li>
+        </ul>
+        <div class="card card-green mt6">
+          <div class="cols2">
+            <div class="stat-box" style="padding:12px;">
+              <div class="stat-num">12</div>
+              <div class="stat-label">Weeks</div>
+            </div>
+            <div class="stat-box" style="padding:12px;">
+              <div class="stat-num">~8k</div>
+              <div class="stat-label">Lines of Code</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION 2 DIVIDER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-index="6">
+    <div class="section-num">02</div>
+    <div class="section-title">Midpoint<br>Progress Update</div>
+    <div class="section-sub">Data Models · Early Visualizations · Blockers</div>
+  </div>
+
+  <!-- SLIDE 7 — Data Models -->
+  <div class="slide slide-content" data-index="7">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-purple">🗄️</div>
+      <div>
+        <div class="label">Section 2 — Midpoint Update</div>
+        <h2>Data Models</h2>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Table</th>
+            <th>Key Columns</th>
+            <th>Purpose</th>
+            <th>Est. Rows</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>users</strong></td><td>id, email, username, sdg_points, user_type, deleted_at</td><td>Accounts + soft delete</td><td style="color:var(--green);">~8,000</td></tr>
+          <tr><td><strong>sdgs</strong></td><td>sdg_number (1–17), name, color, icon</td><td>17 UN Goals</td><td>17</td></tr>
+          <tr><td><strong>targets</strong></td><td>sdg_id, target_number, description</td><td>SDG sub-targets</td><td>169</td></tr>
+          <tr><td><strong>indicators</strong></td><td>target_id, sdg_id, indicator_number, measurement_unit</td><td>Measurable outcomes</td><td>231</td></tr>
+          <tr><td><strong>challenges</strong></td><td>points, difficulty, estimated_time, is_repeatable</td><td>SDG-aligned actions</td><td>~250</td></tr>
+          <tr><td><strong>challenge_sdg_mappings</strong></td><td>challenge_id, sdg_id, is_primary, challenge_code</td><td>Many-to-many</td><td>~400</td></tr>
+          <tr><td><strong>user_challenges</strong></td><td>completed, completed_at, quantity, location, verification_status</td><td>Participation + proof</td><td>~50,000</td></tr>
+          <tr><td><strong>posts</strong></td><td>user_id, sdg_id, caption, visibility, caption_tsv</td><td>Social feed</td><td>~25,000</td></tr>
+          <tr><td><strong>likes / comments / follows</strong></td><td>user_id, post_id, content</td><td>Engagement</td><td>~238k / ~15k / ~35k</td></tr>
+          <tr><td><strong>audit_log</strong></td><td>action (INSERT/UPDATE/DELETE/VERIFY/FLAG)</td><td>Full audit trail</td><td>growing</td></tr>
+        </tbody>
+      </table>
+      <div class="cols3 mt6">
+        <div class="card-sm card">
+          <div class="label" style="color:var(--purple);">5 Views</div>
+          <ul class="list" style="margin-top:8px;">
+            <li style="font-size:.78rem; padding:3px 0; border:none;">vw_sdg_summary</li>
+            <li style="font-size:.78rem; padding:3px 0; border:none;">vw_challenge_performance</li>
+            <li style="font-size:.78rem; padding:3px 0; border:none;">vw_user_leaderboard</li>
+            <li style="font-size:.78rem; padding:3px 0; border:none;">vw_challenge_multi_sdg</li>
+            <li style="font-size:.78rem; padding:3px 0; border:none;">vw_user_feed</li>
+          </ul>
+        </div>
+        <div class="card-sm card">
+          <div class="label" style="color:#60a5fa;">18 Indexes</div>
+          <p style="font-size:.82rem; margin-top:8px; color:var(--muted);">
+            Covering user lookups, challenge joins, feed queries, full-text search (tsvector), and SDG mappings
+          </p>
+        </div>
+        <div class="card-sm card">
+          <div class="label" style="color:var(--green);">Constraints</div>
+          <p style="font-size:.82rem; margin-top:8px; color:var(--muted);">
+            CHECK constraints on sdg_number (1–17), difficulty, visibility, user_type · Foreign keys with CASCADE
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8 — Early Visualizations -->
+  <div class="slide slide-dark" data-index="8">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">📊</div>
+      <div>
+        <div class="label">Section 2 — Midpoint Update</div>
+        <h2>Early Visualizations Designed</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <h4 style="margin-bottom:12px; color:var(--muted);">Chart Types Used</h4>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>📈</span> <strong>Line / Star charts</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Activity timeline, completions over 30 days, user growth trends (Chart.js)</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>🍩</span> <strong>Doughnut / Pie charts</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">SDG distribution (official UN colors), verification status breakdown</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>📊</span> <strong>Bar charts (horizontal &amp; vertical)</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Top challenges, difficulty analysis, contributions per SDG</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>🕸️</span> <strong>Radar / Spider charts</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Top contributor SDG coverage (who contributes to which goals)</p>
+        </div>
+      </div>
+      <div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>🗺️</span> <strong>Treemap</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">SDG hierarchy by contribution volume (Highcharts)</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>🔥</span> <strong>Heatmap</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Activity patterns by hour × day-of-week (chartjs-chart-matrix)</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>🌐</span> <strong>Network graph</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Follow network visualization — nodes = users, edges = follows (react-force-graph-2d)</p>
+        </div>
+        <div class="card-sm card mt4">
+          <div class="flex items-center gap2">
+            <span>📋</span> <strong>Leaderboard tables</strong>
+          </div>
+          <p class="mt4" style="font-size:.82rem;">Ranked users by SDG points, completions, and social engagement</p>
+        </div>
+        <div class="card card-amber mt4" style="padding:12px 16px;">
+          <p style="font-size:.82rem;"><strong style="color:#f1f5f9;">Midpoint finding:</strong> Chart.js doughnut colors were using 80% opacity (hex <code>cc</code> suffix) — fixed to use solid official SDG UN colors per goal</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9 — Blockers & Resolutions -->
+  <div class="slide slide-content" data-index="9">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-red">🚧</div>
+      <div>
+        <div class="label">Section 2 — Midpoint Update</div>
+        <h2>Blockers Identified &amp; Resolved</h2>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <table class="tbl">
+        <thead>
+          <tr><th>Blocker</th><th>Root Cause</th><th>Resolution</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ERR_ERL_UNEXPECTED_X_FORWARDED_FOR crash</td>
+            <td>express-rate-limit ValidationError behind Nginx proxy</td>
+            <td>Added <code>validate: &#123; xForwardedForHeader: false &#125;</code> + <code>trust proxy: 1</code></td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>"Too many requests" in production analytics</td>
+            <td>Rate limit 500/15min too low for 30+ parallel analytics calls</td>
+            <td>Raised to 2000/15min production, 5000 dev</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Profile ↔ EditProfile navigation loop</td>
+            <td>useEffect deps re-fired after updateUser() in EditProfile</td>
+            <td>Split into 2 effects: redirect (mount only) + form init (user?.id dep)</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Copy SQL button silent fail on HTTP</td>
+            <td>navigator.clipboard requires HTTPS secure context</td>
+            <td>Fallback via textarea + document.execCommand('copy')</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Babel SyntaxError in Profile.jsx</td>
+            <td>Extra closing &lt;/div&gt; when inserting back button</td>
+            <td>Removed duplicate div</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Node.js node_modules deploy failing</td>
+            <td>SCP of macOS node_modules incompatible with Linux EC2</td>
+            <td>Replaced with server-side npm install --omit=dev</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>CRA .env.local overriding .env.production at build</td>
+            <td>Create React App priority: .env.local wins over .env.production</td>
+            <td>Deploy script temporarily renames .env.local during build</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Migration history inconsistency on RDS</td>
+            <td>schema_migrations had stale entries</td>
+            <td>Reset to baseline 1.0.0; removed migration files</td>
+            <td><span class="tag tag-green">Fixed</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION 3 DIVIDER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-index="10">
+    <div class="section-num">03</div>
+    <div class="section-title">Final Analytics<br>Prototype</div>
+    <div class="section-sub">Datasets · Aggregation Logic · Power BI–Style Dashboards</div>
+  </div>
+
+  <!-- SLIDE 11 — Dataset -->
+  <div class="slide slide-dark" data-index="11">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-green">🗃️</div>
+      <div>
+        <div class="label">Section 3 — Analytics Prototype</div>
+        <h2>Cleaned Datasets</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Data Generation Strategy</h4>
+        <p>Realistic synthetic data generated via <code>generate_seeds.js</code> — Gaussian distributions, weighted sampling, and realistic temporal patterns.</p>
+        <div class="cols2 mt6">
+          <div class="stat-box"><div class="stat-num">8k</div><div class="stat-label">Users</div></div>
+          <div class="stat-box"><div class="stat-num">250</div><div class="stat-label">Challenges</div></div>
+          <div class="stat-box"><div class="stat-num">50k</div><div class="stat-label">Completions</div></div>
+          <div class="stat-box"><div class="stat-num">25k</div><div class="stat-label">Posts</div></div>
+          <div class="stat-box"><div class="stat-num">238k</div><div class="stat-label">Likes</div></div>
+          <div class="stat-box"><div class="stat-num">35k</div><div class="stat-label">Follows</div></div>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Data Quality Controls</h4>
+        <ul class="list">
+          <li>Soft deletes (<code>deleted_at IS NULL</code>) — no hard deletes on users</li>
+          <li>Full-text search indexes (tsvector) on posts and comments</li>
+          <li>Verification status enum enforced at DB level</li>
+          <li>Points calculated server-side, not client-editable</li>
+          <li>Audit log auto-populated via DB triggers</li>
+          <li>Unique constraints: follows (follower_id, following_id), challenge codes</li>
+          <li>CHECK constraint: sdg_number between 1 and 17</li>
+          <li>NULL-safe aggregations: COALESCE in all analytics queries</li>
+        </ul>
+        <div class="card card-accent mt6">
+          <h4>Caching Strategy</h4>
+          <p class="mt4" style="font-size:.82rem;">
+            HTTP Cache-Control headers: SDG data (1h fresh, 24h SWR) · Analytics aggregates (5min / 1h) ·
+            Real-time feeds (1min, no SWR)
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12 — Aggregation Logic -->
+  <div class="slide slide-content" data-index="12">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-purple">⚙️</div>
+      <div>
+        <div class="label">Section 3 — Analytics Prototype</div>
+        <h2>Aggregation Logic</h2>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="cols2">
+        <div>
+          <h4 style="color:var(--muted); margin-bottom:8px;">SDG Distribution</h4>
+          <div class="card" style="padding:12px 16px; background: #0d1117; border-color:#30363d;">
+            <pre style="font-size:.72rem; color:#e6edf3; white-space: pre-wrap; line-height:1.6;">SELECT s.sdg_number, s.name, s.color,
+  COUNT(DISTINCT uc.id) AS count,
+  ROUND(COUNT(DISTINCT uc.id)::numeric
+    / NULLIF(SUM(COUNT(DISTINCT uc.id))
+      OVER (), 0)*100, 1) AS percentage
+FROM sdgs s
+LEFT JOIN challenge_sdg_mappings m
+  ON m.sdg_id = s.id AND m.is_primary = true
+LEFT JOIN user_challenges uc
+  ON uc.challenge_id = m.challenge_id
+  AND uc.completed = true
+GROUP BY s.id, s.sdg_number, s.name, s.color
+ORDER BY count DESC;</pre>
+          </div>
+          <h4 style="color:var(--muted); margin:12px 0 8px;">Completions Timeline</h4>
+          <div class="card" style="padding:12px 16px; background: #0d1117; border-color:#30363d;">
+            <pre style="font-size:.72rem; color:#e6edf3; white-space: pre-wrap; line-height:1.6;">SELECT DATE_TRUNC($1, completed_at)
+  AS time_period,
+  COUNT(*) AS completion_count,
+  COUNT(DISTINCT user_id) AS unique_users
+FROM user_challenges
+WHERE completed = true
+  AND completed_at >= NOW()
+  - ($2 * INTERVAL '1 ' || $1)
+GROUP BY time_period
+ORDER BY time_period;</pre>
+          </div>
+        </div>
+        <div>
+          <h4 style="color:var(--muted); margin-bottom:8px;">User Leaderboard</h4>
+          <div class="card" style="padding:12px 16px; background: #0d1117; border-color:#30363d;">
+            <pre style="font-size:.72rem; color:#e6edf3; white-space: pre-wrap; line-height:1.6;">SELECT u.id, u.username, u.sdg_points,
+  COUNT(DISTINCT uc.id) AS completions,
+  COUNT(DISTINCT m.sdg_id) AS sdgs_contributed,
+  COUNT(DISTINCT f.follower_id) AS followers,
+  COUNT(DISTINCT p.id) AS posts
+FROM users u
+LEFT JOIN user_challenges uc
+  ON uc.user_id = u.id AND uc.completed = true
+LEFT JOIN challenge_sdg_mappings m
+  ON m.challenge_id = uc.challenge_id
+LEFT JOIN follows f ON f.following_id = u.id
+LEFT JOIN posts p ON p.user_id = u.id
+WHERE u.deleted_at IS NULL
+GROUP BY u.id, u.username, u.sdg_points
+ORDER BY u.sdg_points DESC
+LIMIT $1;</pre>
+          </div>
+          <div class="card card-green mt4" style="padding:12px 16px;">
+            <h4>Performance Notes</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              Window functions (OVER) used for percentage calculations without a subquery ·
+              NULLIF protects against divide-by-zero ·
+              All dashboard queries validated with EXPLAIN ANALYZE &lt; 20ms on seeded data
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13 — Dashboards Overview -->
+  <div class="slide slide-dark" data-index="13">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">📱</div>
+      <div>
+        <div class="label">Section 3 — Analytics Prototype</div>
+        <h2>Dashboard Views (35+ Sections)</h2>
+      </div>
+    </div>
+    <div class="cols3">
+      <div class="card">
+        <div class="label" style="color:#60a5fa;">Overview</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Performance Summary</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Alerts &amp; Notifications</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">KPI Stat Cards</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Activity Timeline</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Leaderboard table</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--green);">User Analytics</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Engagement Overview</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Activity Patterns (Heatmap)</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Churn Risk Scoring</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Cohort Retention</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">User Segmentation (RFM)</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">User Journey / Lifecycle</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Performance Dashboard</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--purple);">Challenge Analytics</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Completion Rates</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Difficulty Analysis</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Time Analysis</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Popularity Rankings</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Drop-Off Points</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--amber);">SDG Impact</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">SDG Summary</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Goal Distribution (doughnut + bar + treemap)</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Target Achievement</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Interconnections Network</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Impact Timeline</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--red);">Social Analytics</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Post Engagement</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Comment Activity</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Network Graph</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Trending Topics</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--muted);">More Sections</div>
+        <ul class="list" style="margin-top:8px;">
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Geographic Distribution</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Predictive / Forecasting</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Temporal Analytics</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Verification &amp; Quality</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Network Analytics</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Comparative Analysis</li>
+          <li style="font-size:.78rem; border:none; padding:2px 0;">Cross-Dimensional</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION 4 DIVIDER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-index="14">
+    <div class="section-num">04</div>
+    <div class="section-title">Executive<br>Presentation</div>
+    <div class="section-sub">Plain-language summary for non-technical audiences</div>
+  </div>
+
+  <!-- SLIDE 15 — What is this? -->
+  <div class="slide slide-exec" data-index="15">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">🌍</div>
+      <div>
+        <div class="label">Executive Summary · Slide 1 of 6</div>
+        <h2>What Did We Build?</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <p class="lead">
+          An <strong style="color:#f1f5f9;">interactive web platform</strong> that lets people
+          take real-world actions toward the UN's 17 Sustainable Development Goals —
+          and then <em>measures</em> the collective impact.
+        </p>
+        <p class="mt6">
+          Think of it like a fitness app, but instead of tracking steps,
+          it tracks actions that help end poverty, fight climate change,
+          improve education, and protect the oceans.
+        </p>
+        <div class="card card-accent mt8">
+          <p>
+            <strong style="color:#f1f5f9;">Every action is recorded.</strong> Every completion is verified.
+            Every contribution is mapped to a specific UN goal and target.
+            The result is a living dataset of community impact — visualized in real time.
+          </p>
+        </div>
+      </div>
+      <div>
+        <div class="sdg-pills" style="max-width:360px;">
+          <span class="sdg-pill" style="background:#E5243B;">SDG 1<br><small>No Poverty</small></span>
+          <span class="sdg-pill" style="background:#DDA63A;">SDG 2<br><small>Zero Hunger</small></span>
+          <span class="sdg-pill" style="background:#4C9F38;">SDG 3<br><small>Good Health</small></span>
+          <span class="sdg-pill" style="background:#C5192D;">SDG 4<br><small>Education</small></span>
+          <span class="sdg-pill" style="background:#FF3A21;">SDG 5<br><small>Gender Equal.</small></span>
+          <span class="sdg-pill" style="background:#26BDE2;">SDG 6<br><small>Clean Water</small></span>
+          <span class="sdg-pill" style="background:#FCC30B; color:#1a1a1a;">SDG 7<br><small>Clean Energy</small></span>
+          <span class="sdg-pill" style="background:#A21942;">SDG 8<br><small>Decent Work</small></span>
+          <span class="sdg-pill" style="background:#FD6925;">SDG 9<br><small>Innovation</small></span>
+          <span class="sdg-pill" style="background:#DD1367;">SDG 10<br><small>Inequality</small></span>
+          <span class="sdg-pill" style="background:#FD9D24; color:#1a1a1a;">SDG 11<br><small>Cities</small></span>
+          <span class="sdg-pill" style="background:#BF8B2E;">SDG 12<br><small>Consumption</small></span>
+          <span class="sdg-pill" style="background:#3F7E44;">SDG 13<br><small>Climate</small></span>
+          <span class="sdg-pill" style="background:#0A97D9;">SDG 14<br><small>Ocean Life</small></span>
+          <span class="sdg-pill" style="background:#56C02B; color:#1a1a1a;">SDG 15<br><small>Land Life</small></span>
+          <span class="sdg-pill" style="background:#00689D;">SDG 16<br><small>Peace</small></span>
+          <span class="sdg-pill" style="background:#19486A;">SDG 17<br><small>Partnerships</small></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 16 — How it works -->
+  <div class="slide slide-exec" data-index="16">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-green">⚙️</div>
+      <div>
+        <div class="label">Executive Summary · Slide 2 of 6</div>
+        <h2>How It Works</h2>
+      </div>
+    </div>
+    <div class="cols4" style="margin-top: 32px;">
+      <div style="text-align:center;">
+        <div style="font-size:3rem; margin-bottom:12px;">📝</div>
+        <div style="font-weight:700; margin-bottom:8px;">1. Join</div>
+        <p style="font-size:.85rem;">A user signs up and browses 250+ SDG-aligned challenges — from planting trees to teaching digital skills</p>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:3rem; margin-bottom:12px;">✅</div>
+        <div style="font-weight:700; margin-bottom:8px;">2. Complete</div>
+        <p style="font-size:.85rem;">They complete a challenge in the real world and log it — with location, quantity, and an optional photo proof</p>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:3rem; margin-bottom:12px;">🔍</div>
+        <div style="font-weight:700; margin-bottom:8px;">3. Verify</div>
+        <p style="font-size:.85rem;">Expert users review submissions and approve them — creating a trustworthy, auditable record of real impact</p>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:3rem; margin-bottom:12px;">📊</div>
+        <div style="font-weight:700; margin-bottom:8px;">4. Measure</div>
+        <p style="font-size:.85rem;">The platform aggregates all verified actions into dashboards showing exactly which SDGs are being advanced</p>
+      </div>
+    </div>
+    <div class="card card-accent mt10">
+      <div class="cols3">
+        <div style="text-align:center;">
+          <div style="font-size:1.8rem; font-weight:800; color:#60a5fa;">8,000+</div>
+          <div style="font-size:.82rem; color:var(--muted);">Community members</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.8rem; font-weight:800; color:var(--green);">50,000+</div>
+          <div style="font-size:.82rem; color:var(--muted);">Recorded actions</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:1.8rem; font-weight:800; color:var(--purple);">17</div>
+          <div style="font-size:.82rem; color:var(--muted);">SDGs tracked</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 17 — Why it matters -->
+  <div class="slide slide-exec" data-index="17">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-amber">💡</div>
+      <div>
+        <div class="label">Executive Summary · Slide 3 of 6</div>
+        <h2>Why This Matters</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <div class="card card-red">
+          <h4>The Problem Today</h4>
+          <ul class="list mt4">
+            <li>Billions of individual SDG actions go <strong style="color:#f1f5f9;">unmeasured and unverified</strong></li>
+            <li>No standard way to connect community effort to specific UN targets</li>
+            <li>Organizations can't prove their SDG commitments with real data</li>
+            <li>Impact reporting relies on self-reporting with no accountability layer</li>
+          </ul>
+        </div>
+        <div class="card card-green mt6">
+          <h4>What This Platform Provides</h4>
+          <ul class="list mt4">
+            <li>A structured, verifiable record of community contributions</li>
+            <li>Traceability: every action maps to an SDG → Target → Indicator</li>
+            <li>Transparent leaderboard showing who is contributing most</li>
+            <li>Analytics that show <strong style="color:#f1f5f9;">which goals need more attention</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card card-purple">
+          <h4>Future Potential</h4>
+          <p class="mt4">
+            The platform is designed to support blockchain-based proof — creating
+            cryptographically tamper-proof certificates for each verified action
+            on the Polygon network. This would allow:
+          </p>
+          <ul class="list mt4">
+            <li>Corporate ESG reporting backed by on-chain evidence</li>
+            <li>NFT achievement badges for top contributors</li>
+            <li>Public verifiability — anyone can check a submission</li>
+            <li>Integration with UN SDG reporting frameworks</li>
+          </ul>
+        </div>
+        <div class="card card-amber mt6">
+          <h4>Who Benefits</h4>
+          <ul class="list mt4">
+            <li>NGOs and nonprofits measuring impact</li>
+            <li>Corporations reporting on ESG commitments</li>
+            <li>Governments tracking community-level progress</li>
+            <li>Individuals who want to contribute meaningfully</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 18 — Key Metrics -->
+  <div class="slide slide-exec" data-index="18">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">📊</div>
+      <div>
+        <div class="label">Executive Summary · Slide 4 of 6</div>
+        <h2>Platform Metrics at a Glance</h2>
+      </div>
+    </div>
+    <div class="cols4 mt6">
+      <div class="stat-box">
+        <div class="stat-num">8k</div>
+        <div class="stat-label">Registered users</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">250</div>
+        <div class="stat-label">Challenges available</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--green);">50k</div>
+        <div class="stat-label">Completions recorded</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--purple);">25k</div>
+        <div class="stat-label">Community posts</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--amber);">238k</div>
+        <div class="stat-label">Likes exchanged</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--red);">17</div>
+        <div class="stat-label">SDGs covered</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">80+</div>
+        <div class="stat-label">API endpoints</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num">35+</div>
+        <div class="stat-label">Dashboard views</div>
+      </div>
+    </div>
+    <div class="cols3 mt6">
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">Top SDG Coverage</h4>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">SDG 13: Climate Action</span><span style="font-size:.78rem; color:var(--green);">High</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:82%; background:#3F7E44;"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">SDG 3: Good Health</span><span style="font-size:.78rem; color:var(--green);">High</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:74%; background:#4C9F38;"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">SDG 11: Sustainable Cities</span><span style="font-size:.78rem; color:var(--amber);">Med</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:61%; background:#FD9D24;"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">SDG 4: Education</span><span style="font-size:.78rem; color:var(--amber);">Med</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:55%; background:#C5192D;"></div></div>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">User Roles</h4>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">Regular Users</span><span style="font-size:.78rem;">~92%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:92%; background:#3b82f6;"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">Experts</span><span style="font-size:.78rem;">~7%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:7%; background:#a855f7;"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span style="font-size:.78rem;">Admins</span><span style="font-size:.78rem;">~1%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:1%; background:#f59e0b;"></div></div>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">Infrastructure</h4>
+        <ul class="list">
+          <li style="font-size:.78rem; padding:3px 0;">AWS EC2 (Ubuntu, ca-central-1)</li>
+          <li style="font-size:.78rem; padding:3px 0;">AWS RDS PostgreSQL 17.6</li>
+          <li style="font-size:.78rem; padding:3px 0;">Nginx reverse proxy</li>
+          <li style="font-size:.78rem; padding:3px 0;">PM2 process manager</li>
+          <li style="font-size:.78rem; padding:3px 0;">Live at http://15.157.38.92</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 19 — What's Next -->
+  <div class="slide slide-exec" data-index="19">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-purple">🚀</div>
+      <div>
+        <div class="label">Executive Summary · Slide 5 of 6</div>
+        <h2>What Comes Next</h2>
+      </div>
+    </div>
+    <div class="cols3">
+      <div class="card card-accent">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🔗</div>
+        <h4>Blockchain Proof</h4>
+        <p class="mt4">
+          Architecture fully designed — each verified completion gets a
+          cryptographic hash written to Polygon blockchain. Creates a
+          public, tamper-proof record for ESG reporting.
+        </p>
+        <div style="margin-top:12px; font-size:.78rem; color:#60a5fa;">
+          ~$0.001/transaction on Polygon
+        </div>
+      </div>
+      <div class="card card-green">
+        <div style="font-size:1.5rem; margin-bottom:8px;">📱</div>
+        <h4>Mobile App</h4>
+        <p class="mt4">
+          React Native app using the same REST API. Push notifications for
+          challenge deadlines, verification updates, and community milestones.
+          Offline-first design for low-connectivity regions.
+        </p>
+      </div>
+      <div class="card card-purple">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🤖</div>
+        <h4>AI Challenge Matching</h4>
+        <p class="mt4">
+          Use user profile, location, and completion history to recommend
+          the most impactful SDG challenges for each individual.
+          Personalized impact pathways.
+        </p>
+      </div>
+      <div class="card card-amber">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🏢</div>
+        <h4>Corporate Dashboard</h4>
+        <p class="mt4">
+          White-label portal for organizations to track employee SDG
+          contributions, generate compliance reports, and
+          display verified impact to stakeholders.
+        </p>
+      </div>
+      <div class="card card-red">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🌐</div>
+        <h4>Real Geographic Data</h4>
+        <p class="mt4">
+          Replace synthetic location data with real GPS coordinates.
+          Choropleth maps showing SDG impact density by country
+          and region.
+        </p>
+      </div>
+      <div class="card" style="border: 1px solid var(--border);">
+        <div style="font-size:1.5rem; margin-bottom:8px;">📡</div>
+        <h4>Real-Time Feeds</h4>
+        <p class="mt4">
+          WebSocket connections for live completion feeds, instant
+          verification notifications, and real-time leaderboard
+          updates without page refresh.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 20 — Summary -->
+  <div class="slide slide-exec" data-index="20">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-green">✅</div>
+      <div>
+        <div class="label">Executive Summary · Slide 6 of 6</div>
+        <h2>What Was Achieved</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <div class="card card-green">
+          <h4>Technical Achievement</h4>
+          <ul class="list mt4">
+            <li>Full-stack production deployment on AWS in 12 weeks</li>
+            <li>80+ REST API endpoints with proper auth, rate limiting, CORS</li>
+            <li>35+ analytics dashboard views covering every aspect of platform usage</li>
+            <li>Realistic seed dataset of 300k+ records for meaningful analytics</li>
+            <li>Live query profiling via pg_stat_statements integration</li>
+            <li>Automated deploy scripts for backend + frontend</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card card-blue" style="border-color: rgba(59,130,246,.4);">
+          <h4>Learning Outcomes</h4>
+          <ul class="list mt4">
+            <li>PostgreSQL: window functions, CTEs, indexes, views, full-text search</li>
+            <li>Express.js: middleware pipeline, JWT rotation, rate limiting, error handling</li>
+            <li>React: context, hooks, lazy loading, code splitting, protected routes</li>
+            <li>Data viz: Chart.js, Highcharts, force-graph, chartjs-chart-matrix</li>
+            <li>AWS: EC2 provisioning, RDS setup, Nginx config, PM2, SSH tunnels</li>
+            <li>DevOps: automated build + deploy pipeline, environment management</li>
+          </ul>
+        </div>
+        <div class="card card-accent mt6" style="padding:16px 20px;">
+          <p style="font-size:.9rem;">
+            <strong style="color:#f1f5f9;">The SDG Impact Dashboard demonstrates</strong> that a single developer can build,
+            deploy, and maintain a production-grade analytics platform aligned with
+            real-world global goals — in a single academic term.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION 5 DIVIDER
+  ════════════════════════════════════════════════════════════════ -->
+  <div class="slide slide-section" data-index="21">
+    <div class="section-num">05</div>
+    <div class="section-title">Process<br>Documentation</div>
+    <div class="section-sub">Data Schema · Design Decisions · Future Integration Notes</div>
+  </div>
+
+  <!-- SLIDE 22 — Tech Stack Detail -->
+  <div class="slide slide-dark" data-index="22">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-blue">🛠️</div>
+      <div>
+        <div class="label">Section 5 — Process Documentation</div>
+        <h2>Full Tech Stack</h2>
+      </div>
+    </div>
+    <div class="cols3">
+      <div class="card">
+        <div class="label" style="color:#60a5fa;">Frontend</div>
+        <ul class="list mt4">
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">React 19 + React Router v6</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Tailwind CSS 3</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Chart.js + react-chartjs-2</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">chartjs-chart-matrix (heatmap)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">chartjs-chart-geo (maps)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Highcharts (treemap)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">react-force-graph-2d (network)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Axios (HTTP)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">jsPDF + AutoTable (export)</li>
+          <li style="font-size:.78rem; padding:4px 0;">topojson-client</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--green);">Backend</div>
+        <ul class="list mt4">
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Node.js v22</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Express 5</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">pg (node-postgres)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">jsonwebtoken (15m access + 7d refresh)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">bcryptjs (password hashing)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">express-rate-limit</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">cors</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">dotenv</li>
+          <li style="font-size:.78rem; padding:4px 0;">nodemon (dev)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label" style="color:var(--purple);">Infrastructure</div>
+        <ul class="list mt4">
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">AWS EC2 (Ubuntu, ca-central-1)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">AWS RDS PostgreSQL 17.6</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">Nginx (reverse proxy)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">PM2 (process manager)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">SSH tunnel (dev ↔ RDS)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">tunnel-ssh (Node.js)</li>
+          <li style="font-size:.78rem; padding:4px 0; border-color:rgba(255,255,255,.04);">GitHub (version control)</li>
+          <li style="font-size:.78rem; padding:4px 0;">pg_stat_statements (query perf.)</li>
+        </ul>
+      </div>
+    </div>
+    <!-- Architecture diagram -->
+    <div style="display:flex; align-items:center; gap:8px; margin-top:24px; flex-wrap:wrap;">
+      <div class="arch-box" style="background:rgba(59,130,246,.1); border-color:rgba(59,130,246,.3); min-width:100px;">
+        🖥️<br><small>Browser</small>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-box" style="background:rgba(34,197,94,.1); border-color:rgba(34,197,94,.3); min-width:100px;">
+        ⚡ Nginx<br><small>port 80/443</small>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-box" style="background:rgba(168,85,247,.1); border-color:rgba(168,85,247,.3); min-width:120px;">
+        🟢 Node.js + PM2<br><small>port 3000</small>
+      </div>
+      <div class="arch-arrow">→</div>
+      <div class="arch-box" style="background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.3); min-width:120px;">
+        🐘 AWS RDS<br><small>PostgreSQL 17</small>
+      </div>
+      <div style="flex:1; text-align:right; font-size:.72rem; color:var(--muted);">
+        Static files: Nginx serves /var/www/html<br>
+        API: Nginx proxies /api → :3000
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 23 — Design Decisions -->
+  <div class="slide slide-content" data-index="23">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-amber">🏗️</div>
+      <div>
+        <div class="label">Section 5 — Process Documentation</div>
+        <h2>Key Design Decisions</h2>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="cols2">
+        <div>
+          <div class="card card-accent mt0">
+            <h4>JWT Token Rotation</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              15-minute access tokens + 7-day refresh tokens. Short-lived access tokens minimise
+              exposure if intercepted. Refresh tokens stored server-side (via HTTP-only pattern),
+              rotated on every use.
+            </p>
+          </div>
+          <div class="card card-green mt6">
+            <h4>Read-Only SQL Runner</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              The Database Explorer SQL runner only allows SELECT / EXPLAIN / WITH.
+              Enforced by regex on the server, not just the client — prevents
+              accidental destructive queries from the dashboard UI.
+            </p>
+          </div>
+          <div class="card card-purple mt6">
+            <h4>SDG Color Fidelity</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              All 17 SDG colors are the exact UN official hex codes, centralised in
+              <code>utils/constants.js</code>. Charts use solid colors (not 80% opacity)
+              to match official branding. Color lookup is numeric key → hex.
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="card card-amber mt0">
+            <h4>Soft Deletes on Users</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              Users are never hard-deleted — <code>deleted_at</code> timestamp is set instead.
+              This preserves referential integrity for challenge completions and posts,
+              while removing the user from all public-facing queries.
+            </p>
+          </div>
+          <div class="card card-red mt6">
+            <h4>Server-Side npm Install</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              Deploy script runs <code>npm install --omit=dev</code> on the EC2 server
+              rather than SCP-ing the macOS <code>node_modules</code> folder.
+              Avoids binary incompatibility between macOS ARM and Linux x86.
+            </p>
+          </div>
+          <div class="card mt6" style="border:1px solid var(--border);">
+            <h4>Challenge Code Traceability</h4>
+            <p class="mt4" style="font-size:.82rem;">
+              Challenge codes follow the pattern <code>challenge_SDG_Target_Indicator_Sequence</code>.
+              e.g. <code>challenge_1_1_1_1001</code> = SDG 1, Target 1, Indicator 1, Individual action.
+              This enables direct UN SDG traceability from any completion record.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 24 — Future Integration Notes -->
+  <div class="slide slide-dark" data-index="24">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-purple">🔮</div>
+      <div>
+        <div class="label">Section 5 — Process Documentation</div>
+        <h2>Future Integration Notes</h2>
+      </div>
+    </div>
+    <div class="cols2">
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Blockchain Proof — Ready to Implement</h4>
+        <div class="card" style="background:#0d1117; border-color:#30363d; padding:12px 16px;">
+          <pre style="font-size:.72rem; color:#e6edf3; line-height:1.7; white-space:pre-wrap;">-- DB columns already present in user_challenges:
+proof_url            TEXT      -- S3 file link
+proof_file_hash      TEXT      -- SHA-256 client hash
+proof_hash           TEXT      -- server-computed hash
+proof_ipfs_cid       TEXT      -- IPFS content ID
+blockchain_tx_id     TEXT      -- Polygon tx hash
+blockchain_block     BIGINT    -- block number
+blockchain_chain_id  INTEGER   -- 137 = Polygon mainnet
+blockchain_token_id  BIGINT    -- NFT token ID
+
+-- Verification states already in ENUM:
+BLOCKCHAIN_PENDING
+BLOCKCHAIN_CONFIRMED</pre>
+        </div>
+        <div class="card card-accent mt6" style="padding:12px 16px;">
+          <p style="font-size:.82rem;">
+            <strong style="color:#f1f5f9;">Recommended stack:</strong> AWS S3 (file storage) +
+            Polygon mainnet (~$0.001/tx, ~2s finality) + ethers.js +
+            Bull queue (async proof writing)
+          </p>
+        </div>
+      </div>
+      <div>
+        <h4 style="color:var(--muted); margin-bottom:12px;">Integration Roadmap</h4>
+        <table class="tbl">
+          <thead>
+            <tr><th>Integration</th><th>Effort</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>AWS S3 file upload (proof photos)</td>
+              <td><span class="tag tag-green">Low</span></td>
+              <td><span class="tag tag-green">High</span></td>
+            </tr>
+            <tr>
+              <td>Polygon blockchain proof</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td><span class="tag tag-green">High</span></td>
+            </tr>
+            <tr>
+              <td>Google OAuth (gapi-script ready)</td>
+              <td><span class="tag tag-green">Low</span></td>
+              <td><span class="tag tag-amber">Med</span></td>
+            </tr>
+            <tr>
+              <td>SendGrid email (verification alerts)</td>
+              <td><span class="tag tag-green">Low</span></td>
+              <td><span class="tag tag-amber">Med</span></td>
+            </tr>
+            <tr>
+              <td>WebSocket real-time feed</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td><span class="tag tag-amber">Med</span></td>
+            </tr>
+            <tr>
+              <td>UN SDG API data sync</td>
+              <td><span class="tag tag-amber">Med</span></td>
+              <td><span class="tag tag-green">High</span></td>
+            </tr>
+            <tr>
+              <td>Stripe (premium features)</td>
+              <td><span class="tag tag-red">High</span></td>
+              <td><span class="tag tag-amber">Med</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 25 — API Reference Summary -->
+  <div class="slide slide-content" data-index="25">
+    <div class="slide-header">
+      <div class="slide-header-icon icon-green">🔌</div>
+      <div>
+        <div class="label">Section 5 — Process Documentation</div>
+        <h2>API Architecture Summary</h2>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <div class="cols3">
+        <div>
+          <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">Auth &amp; Users</h4>
+          <div class="card-sm card">
+            <div style="font-size:.75rem; line-height:1.9; font-family:monospace; color:#cbd5e1;">
+              POST /api/auth/register<br>
+              POST /api/auth/login<br>
+              POST /api/auth/google<br>
+              POST /api/auth/refresh<br>
+              GET  /api/users/:id<br>
+              GET  /api/users/:id/profile<br>
+              PUT  /api/users/:id<br>
+              POST /api/users/:id/follow
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">Core Data</h4>
+          <div class="card-sm card">
+            <div style="font-size:.75rem; line-height:1.9; font-family:monospace; color:#cbd5e1;">
+              GET  /api/sdgs<br>
+              GET  /api/sdgs/:id/details<br>
+              GET  /api/challenges<br>
+              GET  /api/challenges/top<br>
+              POST /api/user-challenges/join<br>
+              POST /api/user-challenges/:id/complete<br>
+              POST /api/user-challenges/:id/verify<br>
+              GET  /api/feed/public
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 style="color:var(--muted); margin-bottom:8px; font-size:.82rem;">Analytics</h4>
+          <div class="card-sm card">
+            <div style="font-size:.75rem; line-height:1.9; font-family:monospace; color:#cbd5e1;">
+              GET /api/analytics/dashboard<br>
+              GET /api/analytics/sdgs/distribution<br>
+              GET /api/analytics/timeline/completions<br>
+              GET /api/analytics/leaderboard<br>
+              GET /api/analytics/users/rfm-segments<br>
+              GET /api/analytics/social/post-performance<br>
+              GET /api/analytics/temporal/activity-heatmap<br>
+              GET /api/analytics/verification/performance
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cols3 mt6">
+        <div class="stat-box">
+          <div class="stat-num">12</div>
+          <div class="stat-label">Route modules</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--green);">80+</div>
+          <div class="stat-label">Total endpoints</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--purple);">50+</div>
+          <div class="stat-label">Analytics endpoints</div>
+        </div>
+      </div>
+      <div class="card card-accent mt6" style="padding:12px 20px;">
+        <p style="font-size:.82rem;">
+          API docs served at <code>http://15.157.38.92/</code> — interactive HTML page with all endpoints, request/response shapes, and live test links. Health check at <code>/health</code> and DB health at <code>/health/db</code>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 26 — FINAL SLIDE -->
+  <div class="slide slide-cover" data-index="26">
+    <div style="max-width: 700px; margin: auto 0;">
+      <div class="label" style="margin-bottom:16px;">Thank you</div>
+      <h1 style="font-size: 3rem;">SDG Impact Dashboard</h1>
+      <p class="lead mt8">
+        A full-stack analytics platform built in 12 weeks — from database schema
+        to live cloud deployment — demonstrating how data engineering can
+        make community-level SDG contributions <strong style="color:#f1f5f9;">measurable, verifiable, and actionable</strong>.
+      </p>
+      <div class="cover-meta mt8">
+        <div class="cover-meta-item">
+          <div class="key">Student</div>
+          <div class="val">Nishitha Thatha Anil</div>
+        </div>
+        <div class="cover-meta-item">
+          <div class="key">Live URL</div>
+          <div class="val" style="color:#60a5fa;">http://15.157.38.92</div>
+        </div>
+        <div class="cover-meta-item">
+          <div class="key">API</div>
+          <div class="val" style="color:#60a5fa;">http://15.157.38.92/api</div>
+        </div>
+      </div>
+      <div style="margin-top:40px; display:flex; gap:10px; flex-wrap:wrap;">
+        <span class="tag tag-blue">React 19</span>
+        <span class="tag tag-green">Node.js + Express</span>
+        <span class="tag tag-purple">PostgreSQL 17 · AWS RDS</span>
+        <span class="tag tag-amber">AWS EC2 · Nginx · PM2</span>
+        <span class="tag tag-blue">Chart.js · Highcharts</span>
+        <span class="tag tag-green">JWT Auth</span>
+        <span class="tag tag-red">50+ Analytics Endpoints</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- ── Navigation ── -->
+<div class="slide-indicator" id="slideIndicator">1 / 27</div>
+<div class="kbd-hint">← → or click to navigate</div>
+
+<div class="nav">
+  <button class="nav-btn" id="btnFirst" onclick="goTo(0)">⇤</button>
+  <button class="nav-btn" id="btnPrev" onclick="prev()">← Prev</button>
+  <div class="nav-progress">
+    <div class="nav-progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <span class="nav-counter" id="navCounter">1 / 27</span>
+  <button class="nav-btn" id="btnNext" onclick="next()">Next →</button>
+  <button class="nav-btn" id="btnLast" onclick="goTo(totalSlides-1)">⇥</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let current = 0;
+  let prev_idx = -1;
+
+  function goTo(n) {
+    if (n < 0 || n >= totalSlides) return;
+    if (prev_idx >= 0 && prev_idx !== n) {
+      slides[prev_idx].classList.remove('active');
+      slides[prev_idx].classList.add('prev');
+      setTimeout(() => slides[prev_idx]?.classList.remove('prev'), 400);
+    }
+    prev_idx = current;
+    current = n;
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+    });
+    updateNav();
+  }
+
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+
+  function updateNav() {
+    const pct = totalSlides > 1 ? (current / (totalSlides - 1)) * 100 : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('navCounter').textContent = (current + 1) + ' / ' + totalSlides;
+    document.getElementById('slideIndicator').textContent = (current + 1) + ' / ' + totalSlides;
+    document.getElementById('btnPrev').disabled = current === 0;
+    document.getElementById('btnFirst').disabled = current === 0;
+    document.getElementById('btnNext').disabled = current === totalSlides - 1;
+    document.getElementById('btnLast').disabled = current === totalSlides - 1;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); prev(); }
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End')  goTo(totalSlides - 1);
+  });
+
+  // Swipe support
+  let touchX = 0;
+  document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+  }, { passive: true });
+
+  updateNav();
+</script>
+</body>
+</html>

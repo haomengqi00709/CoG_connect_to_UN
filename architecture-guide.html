@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Dashboard — End-to-End Architecture Guide</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0c14;
+      --surface: #131620;
+      --surface2: #1a1d2e;
+      --surface3: #1e2238;
+      --border: #252a45;
+      --border2: #2e3460;
+      --text: #dde1f5;
+      --muted: #6a70a0;
+      --faint: #3a4070;
+
+      --blue:   #60a5fa;  --blue-dim:   #0f1e3a;  --blue-mid: #1a3060;
+      --green:  #4ade80;  --green-dim:  #0a2018;  --green-mid: #163028;
+      --orange: #fb923c;  --orange-dim: #221408;  --orange-mid: #382010;
+      --purple: #c084fc;  --purple-dim: #1a1030;  --purple-mid: #281848;
+      --yellow: #fbbf24;  --yellow-dim: #1e1600;  --yellow-mid: #302400;
+      --red:    #f87171;  --red-dim:    #200808;
+      --teal:   #2dd4bf;  --teal-dim:   #061e1a;  --teal-mid: #0e2e28;
+      --pink:   #f472b6;  --pink-dim:   #200a18;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ═══════════════════════════════════
+       NAV
+    ═══════════════════════════════════ */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,12,20,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; align-items: center; gap: 0;
+      overflow-x: auto;
+    }
+    nav a {
+      display: inline-block;
+      padding: 14px 16px;
+      font-size: 12px; font-weight: 600;
+      color: var(--muted); text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav a:hover { color: var(--text); border-bottom-color: var(--blue); }
+    nav .nav-logo {
+      font-weight: 800; font-size: 14px; color: #fff;
+      padding-right: 24px; border-right: 1px solid var(--border);
+      margin-right: 8px; white-space: nowrap;
+    }
+
+    /* ═══════════════════════════════════
+       HERO
+    ═══════════════════════════════════ */
+    .hero {
+      background: linear-gradient(160deg, #0a0c14 0%, #0f1428 40%, #0a1a28 100%);
+      padding: 64px 48px 56px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; top: -80px; right: -80px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(96,165,250,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-size: 36px; font-weight: 800; color: #fff;
+      letter-spacing: -1px; line-height: 1.2;
+      max-width: 720px;
+    }
+    .hero h1 span { color: var(--blue); }
+    .hero p {
+      color: var(--muted); font-size: 16px;
+      margin-top: 12px; max-width: 600px; line-height: 1.7;
+    }
+    .hero-stats {
+      display: flex; gap: 32px; margin-top: 32px; flex-wrap: wrap;
+    }
+    .hero-stat {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 14px 20px;
+    }
+    .hero-stat-num { font-size: 22px; font-weight: 800; color: var(--blue); }
+    .hero-stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ═══════════════════════════════════
+       PAGE LAYOUT
+    ═══════════════════════════════════ */
+    .page { max-width: 1400px; margin: 0 auto; padding: 0 32px 64px; }
+
+    /* ═══════════════════════════════════
+       SECTION HEADERS
+    ═══════════════════════════════════ */
+    .section {
+      padding-top: 56px;
+    }
+    .section-header {
+      display: flex; align-items: flex-start; gap: 16px;
+      margin-bottom: 32px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800;
+      border: 2px solid;
+    }
+    .sn-blue   { background: var(--blue-dim);   color: var(--blue);   border-color: var(--blue-mid); }
+    .sn-green  { background: var(--green-dim);  color: var(--green);  border-color: var(--green-mid); }
+    .sn-orange { background: var(--orange-dim); color: var(--orange); border-color: var(--orange-mid); }
+    .sn-purple { background: var(--purple-dim); color: var(--purple); border-color: var(--purple-mid); }
+    .sn-teal   { background: var(--teal-dim);   color: var(--teal);   border-color: var(--teal-mid); }
+    .sn-yellow { background: var(--yellow-dim); color: var(--yellow); border-color: var(--yellow-mid); }
+    .sn-pink   { background: var(--pink-dim);   color: var(--pink);   border-color: #3a1a28; }
+
+    .section-header-text h2 {
+      font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -0.3px;
+    }
+    .section-header-text .tagline {
+      font-size: 13px; color: var(--muted); margin-top: 3px;
+    }
+
+    /* ═══════════════════════════════════
+       DIVIDER
+    ═══════════════════════════════════ */
+    .divider {
+      height: 1px; background: var(--border);
+      margin: 0 0 0 0;
+    }
+
+    /* ═══════════════════════════════════
+       EXPLAINER CARDS
+    ═══════════════════════════════════ */
+    .explainer {
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 16px 20px;
+      margin-bottom: 24px; font-size: 13px; color: var(--muted);
+      line-height: 1.7;
+    }
+    .explainer strong { color: var(--text); }
+    .explainer .tip {
+      display: inline-block; background: var(--blue-dim);
+      color: var(--blue); font-size: 11px; font-weight: 700;
+      padding: 1px 8px; border-radius: 4px; margin-right: 6px;
+    }
+
+    /* ═══════════════════════════════════
+       ARCHITECTURE DIAGRAM BOXES
+    ═══════════════════════════════════ */
+    .arch-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .arch-box-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 14px;
+    }
+    .arch-box-body {
+      padding: 20px;
+    }
+
+    pre.diagram {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 12px; line-height: 1.75;
+      color: var(--text); overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* ═══════════════════════════════════
+       COMPONENT GRID
+    ═══════════════════════════════════ */
+    .comp-grid {
+      display: grid; gap: 16px;
+      margin-bottom: 28px;
+    }
+    .cg-2 { grid-template-columns: 1fr 1fr; }
+    .cg-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .cg-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    @media (max-width: 1100px) { .cg-4 { grid-template-columns: 1fr 1fr; } .cg-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px)  { .cg-4,.cg-3,.cg-2 { grid-template-columns: 1fr; } }
+
+    .comp-card {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .comp-card-title {
+      font-size: 13px; font-weight: 700; margin-bottom: 6px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .comp-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .comp-card ul { margin-top: 8px; padding-left: 0; list-style: none; }
+    .comp-card ul li {
+      font-size: 12px; color: var(--muted); padding: 3px 0;
+      border-bottom: 1px solid var(--border); display: flex; gap: 6px;
+    }
+    .comp-card ul li:last-child { border-bottom: none; }
+    .comp-card ul li::before { content: '›'; font-weight: 700; flex-shrink: 0; }
+
+    /* colour variants */
+    .cc-blue   .comp-card-title { color: var(--blue); }
+    .cc-blue   ul li::before    { color: var(--blue); }
+    .cc-green  .comp-card-title { color: var(--green); }
+    .cc-green  ul li::before    { color: var(--green); }
+    .cc-orange .comp-card-title { color: var(--orange); }
+    .cc-orange ul li::before    { color: var(--orange); }
+    .cc-purple .comp-card-title { color: var(--purple); }
+    .cc-purple ul li::before    { color: var(--purple); }
+    .cc-teal   .comp-card-title { color: var(--teal); }
+    .cc-teal   ul li::before    { color: var(--teal); }
+    .cc-yellow .comp-card-title { color: var(--yellow); }
+    .cc-yellow ul li::before    { color: var(--yellow); }
+    .cc-pink   .comp-card-title { color: var(--pink); }
+    .cc-pink   ul li::before    { color: var(--pink); }
+    .cc-red    .comp-card-title { color: var(--red); }
+    .cc-red    ul li::before    { color: var(--red); }
+
+    /* ═══════════════════════════════════
+       SCALE CALLOUT (10M users banner)
+    ═══════════════════════════════════ */
+    .scale-banner {
+      background: linear-gradient(135deg, #0f1e3a 0%, #0a1428 100%);
+      border: 1px solid var(--blue-mid); border-radius: 12px;
+      padding: 20px 24px; margin-bottom: 28px;
+      display: flex; align-items: flex-start; gap: 16px;
+    }
+    .scale-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+    .scale-body h3 { font-size: 15px; font-weight: 700; color: var(--blue); margin-bottom: 4px; }
+    .scale-body p  { font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .scale-body strong { color: var(--text); }
+
+    /* ═══════════════════════════════════
+       FLOW TABLE (numbered steps)
+    ═══════════════════════════════════ */
+    .flow-table {
+      width: 100%; border-collapse: collapse;
+      background: var(--surface); border-radius: 12px;
+      overflow: hidden; border: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .flow-table th {
+      padding: 12px 16px; font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .flow-table td {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      font-size: 12px; vertical-align: top;
+    }
+    .flow-table tr:last-child td { border-bottom: none; }
+    .flow-table tr:hover td { background: var(--surface2); }
+    .flow-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--blue-dim); color: var(--blue);
+      border: 1px solid var(--blue-mid);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+    .td-who  { color: var(--text); font-weight: 600; }
+    .td-what { color: var(--muted); }
+    .td-tool { color: var(--blue); font-weight: 600; font-size: 11px; }
+
+    /* ═══════════════════════════════════
+       FUTURE FEATURES TIMELINE
+    ═══════════════════════════════════ */
+    .timeline { position: relative; padding-left: 32px; margin-bottom: 28px; }
+    .timeline::before {
+      content: '';
+      position: absolute; left: 10px; top: 6px; bottom: 6px;
+      width: 2px; background: var(--border2);
+    }
+    .tl-item { position: relative; margin-bottom: 24px; }
+    .tl-dot {
+      position: absolute; left: -28px; top: 4px;
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid; flex-shrink: 0;
+    }
+    .tl-phase {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+    .tl-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .tl-desc  { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .tl-tags  { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tl-tag {
+      font-size: 10px; font-weight: 600; padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    /* phase colours */
+    .phase-now    .tl-dot  { background: var(--green);  border-color: var(--green); }
+    .phase-now    .tl-phase { color: var(--green); }
+    .phase-near   .tl-dot  { background: var(--blue);   border-color: var(--blue); }
+    .phase-near   .tl-phase { color: var(--blue); }
+    .phase-mid    .tl-dot  { background: var(--orange); border-color: var(--orange); }
+    .phase-mid    .tl-phase { color: var(--orange); }
+    .phase-future .tl-dot  { background: var(--purple); border-color: var(--purple); }
+    .phase-future .tl-phase { color: var(--purple); }
+
+    /* ═══════════════════════════════════
+       COMPARISON TABLE (current vs prod)
+    ═══════════════════════════════════ */
+    .compare-table {
+      width: 100%; border-collapse: collapse;
+      background: var(--surface); border-radius: 12px;
+      overflow: hidden; border: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .compare-table th {
+      padding: 12px 16px; font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      background: var(--surface2); border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .compare-table th.col-now  { color: var(--orange); }
+    .compare-table th.col-prod { color: var(--green);  }
+    .compare-table td {
+      padding: 11px 16px; border-bottom: 1px solid var(--border);
+      font-size: 12px; vertical-align: top;
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table tr:hover td { background: var(--surface2); }
+    .td-layer { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .td-now   { color: #d97706; }
+    .td-prod  { color: var(--green); }
+
+    /* ═══════════════════════════════════
+       INLINE CHIP
+    ═══════════════════════════════════ */
+    .chip {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 1px 7px; border-radius: 4px; margin: 0 2px;
+    }
+    .ch-blue   { background: var(--blue-dim);   color: var(--blue); }
+    .ch-green  { background: var(--green-dim);  color: var(--green); }
+    .ch-orange { background: var(--orange-dim); color: var(--orange); }
+    .ch-purple { background: var(--purple-dim); color: var(--purple); }
+    .ch-teal   { background: var(--teal-dim);   color: var(--teal); }
+    .ch-yellow { background: var(--yellow-dim); color: var(--yellow); }
+    .ch-pink   { background: var(--pink-dim);   color: var(--pink); }
+
+    /* ═══════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════ */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 32px; text-align: center;
+      color: var(--muted); font-size: 12px;
+    }
+
+    /* ═══════════════════════════════════
+       NUMBERED LABEL
+    ═══════════════════════════════════ */
+    .label-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .label-num {
+      background: var(--surface3); border: 1px solid var(--border2);
+      color: var(--muted); font-size: 11px; font-weight: 700;
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .label-text { font-size: 13px; color: var(--text); font-weight: 600; }
+
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     NAV
+══════════════════════════════════════════════════════════════ -->
+<nav>
+  <span class="nav-logo">SDG Architecture</span>
+  <a href="#overview">Overview</a>
+  <a href="#request-journey">Request Journey</a>
+  <a href="#frontend">Frontend</a>
+  <a href="#backend">Backend</a>
+  <a href="#database">Database</a>
+  <a href="#infra">Infrastructure</a>
+  <a href="#observability">Observability</a>
+  <a href="#scale">10M Users</a>
+  <a href="#future">Future</a>
+  <a href="#roadmap">Roadmap</a>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════════════════════ -->
+<div class="hero">
+  <h1>End-to-End <span>Cloud Architecture</span><br>— Beginner's Guide</h1>
+  <p>A complete walkthrough of how every layer of the SDG Impact Dashboard works, from a user clicking a button to data being stored in a database — and how to scale it to 10 million users.</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-num">7</div>
+      <div class="hero-stat-label">Architecture Layers</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">10M+</div>
+      <div class="hero-stat-label">Target User Scale</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">$0</div>
+      <div class="hero-stat-label">Observability Cost</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">99.9%</div>
+      <div class="hero-stat-label">Uptime Target</div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 0 — OVERVIEW DIAGRAM
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="overview">
+  <div class="section-header">
+    <div class="step-num sn-blue">0</div>
+    <div class="section-header-text">
+      <h2>The Big Picture — Everything at Once</h2>
+      <div class="tagline">Start here. Don't worry about every detail yet — just get the shape of the system.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">WHAT IS THIS?</span>
+    Think of this diagram like a city map. A user is a person walking around. The <strong>CDN</strong> is a local newsstand near them. The <strong>Load Balancer</strong> is a traffic cop. The <strong>App Servers</strong> are the shop they walk into. The <strong>Database</strong> is the warehouse in the back. Each piece has one job — and together they serve millions of people reliably.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--surface2); color:var(--blue);">
+      Complete System Architecture — SDG Dashboard (10M Users)
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+                        ┌─────────────────────────────────────────────────────┐
+                        │              USERS  (10 million globally)            │
+                        │  Browser · Mobile · Tablet                          │
+                        └─────────────────────┬───────────────────────────────┘
+                                              │  HTTPS (encrypted)
+                                              ▼
+┌─────────────────────────────────────────────────────────────────────────────────────┐
+│  LAYER 1 · EDGE / CDN                                                               │
+│                                                                                     │
+│   AWS CloudFront  ──  400+ global edge locations                                   │
+│   "Serves cached copies of your site from the nearest city to the user"            │
+│   Tokyo user gets content from Tokyo, not Canada.                                  │
+└──────────────────────┬──────────────────────────────┬──────────────────────────────┘
+                       │ /api/* (dynamic)             │ /* (static pages, JS, CSS)
+                       ▼                              ▼
+          ┌─────────────────────────┐    ┌────────────────────────────────────┐
+          │  LAYER 2 · LOAD BALANCER│    │  LAYER 2 · STATIC HOSTING         │
+          │                         │    │                                    │
+          │  AWS ALB                │    │  AWS S3 Bucket                     │
+          │  "Traffic cop"          │    │  Stores your React app build       │
+          │  Spreads requests evenly│    │  index.html, main.js, styles.css   │
+          │  across app servers     │    │  Served globally via CloudFront    │
+          │  Health checks each one │    └────────────────────────────────────┘
+          └──────────┬──────────────┘
+                     │  round-robin
+          ┌──────────▼──────────────────────────────────────────────────────────────┐
+          │  LAYER 3 · APPLICATION SERVERS  (ECS Fargate)                           │
+          │                                                                          │
+          │   ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐    │
+          │   │  Server 1        │  │  Server 2        │  │  Server N        │    │
+          │   │  Node.js/Express │  │  Node.js/Express │  │  auto-scaled     │    │
+          │   │  :3000           │  │  :3000           │  │  :3000           │    │
+          │   └────────┬─────────┘  └────────┬─────────┘  └────────┬─────────┘    │
+          │            └─────────────────────┴──────────────────────┘              │
+          │                                  │                                      │
+          └──────────────────────────────────┼──────────────────────────────────────┘
+                                             │
+                     ┌───────────────────────┼──────────────────────────┐
+                     │                       │                          │
+                     ▼                       ▼                          ▼
+        ┌────────────────────┐  ┌────────────────────────┐  ┌──────────────────────┐
+        │ LAYER 4 · CACHE    │  │ LAYER 5 · DATABASE     │  │ LAYER 5 · FILE STORE │
+        │                    │  │                        │  │                      │
+        │ AWS ElastiCache    │  │ AWS RDS PostgreSQL     │  │ AWS S3               │
+        │ (Redis)            │  │                        │  │ (user uploads,       │
+        │                    │  │ Primary (writes)       │  │  challenge evidence, │
+        │ "Fast memory store"│  │ Replica 1 (reads)      │  │  profile images)     │
+        │ SDG data cached    │  │ Replica 2 (analytics)  │  │                      │
+        │ Leaderboard TTL    │  │ Multi-AZ failover      │  └──────────────────────┘
+        │ Session tokens     │  │                        │
+        └────────────────────┘  └────────────────────────┘
+                                             │
+                     ┌───────────────────────┼──────────────────────────┐
+                     │                       │                          │
+                     ▼                       ▼                          ▼
+        ┌────────────────────┐  ┌────────────────────────┐  ┌──────────────────────┐
+        │ LAYER 6            │  │ LAYER 6                │  │ LAYER 6              │
+        │ OBSERVABILITY      │  │ SECRETS                │  │ CI/CD                │
+        │                    │  │                        │  │                      │
+        │ Grafana Cloud      │  │ AWS Secrets Manager    │  │ GitHub Actions       │
+        │ Logs + Traces      │  │ DB passwords, JWT keys │  │ Test → Build →       │
+        │ Metrics + Alerts   │  │ API keys               │  │ Deploy pipeline      │
+        └────────────────────┘  └────────────────────────┘  └──────────────────────┘
+      </pre>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 1 — REQUEST JOURNEY
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="request-journey">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-green">1</div>
+    <div class="section-header-text">
+      <h2>Step-by-Step: What Happens When a User Clicks "Login"</h2>
+      <div class="tagline">Follow a single request from browser → cloud → database → back to screen.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">WHY THIS MATTERS</span>
+    Every bug, every slow page, every security hole lives inside this journey. If you understand it step by step, you can debug anything, optimise anything, and explain your system to any interviewer or investor.
+  </div>
+
+  <table class="flow-table">
+    <thead>
+      <tr>
+        <th style="width:40px;">#</th>
+        <th style="width:18%;">Where</th>
+        <th style="width:28%;">What Happens</th>
+        <th style="width:28%;">Technology Used</th>
+        <th>Why It Matters</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><div class="flow-num">1</div></td>
+        <td class="td-who">User's Browser</td>
+        <td class="td-what">User types email + password, clicks Login</td>
+        <td class="td-tool">React · AuthContext.jsx</td>
+        <td style="color:var(--muted); font-size:12px;">React captures the form data, packages it as JSON</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">2</div></td>
+        <td class="td-who">Browser → Edge</td>
+        <td class="td-what">HTTPS request leaves browser, encrypted</td>
+        <td class="td-tool">TLS 1.3 · HTTPS</td>
+        <td style="color:var(--muted); font-size:12px;">Nobody in between can read the password in transit</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">3</div></td>
+        <td class="td-who">CloudFront Edge</td>
+        <td class="td-what">/api/auth/login — not cacheable, forwards to origin</td>
+        <td class="td-tool">AWS CloudFront</td>
+        <td style="color:var(--muted); font-size:12px;">Routing decision: static = serve from cache, /api = forward</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">4</div></td>
+        <td class="td-who">Load Balancer</td>
+        <td class="td-what">Picks the least-busy app server, forwards request</td>
+        <td class="td-tool">AWS ALB · Round-robin</td>
+        <td style="color:var(--muted); font-size:12px;">Ensures no single server is overloaded</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">5</div></td>
+        <td class="td-who">App Server</td>
+        <td class="td-what">Middleware runs: parse body, check rate limit, CORS</td>
+        <td class="td-tool">Express middleware · Redis rate limit</td>
+        <td style="color:var(--muted); font-size:12px;">Blocks bots; allows 20 login attempts per 15 min</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">6</div></td>
+        <td class="td-who">App Server</td>
+        <td class="td-what">Auth controller: hash the password, query DB for user</td>
+        <td class="td-tool">bcryptjs · auth.controller.js</td>
+        <td style="color:var(--muted); font-size:12px;">Passwords are never stored plain — only their hash</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">7</div></td>
+        <td class="td-who">Database</td>
+        <td class="td-what">SELECT user WHERE email = $1 (parameterized)</td>
+        <td class="td-tool">PostgreSQL · pg Pool</td>
+        <td style="color:var(--muted); font-size:12px;">Parameterized prevents SQL injection attacks</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">8</div></td>
+        <td class="td-who">App Server</td>
+        <td class="td-what">Compare hash. Generate JWT access token (15m) + refresh token (7d)</td>
+        <td class="td-tool">jsonwebtoken · crypto</td>
+        <td style="color:var(--muted); font-size:12px;">Short-lived tokens limit damage if token is stolen</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">9</div></td>
+        <td class="td-who">App Server → Browser</td>
+        <td class="td-what">Response: Set-Cookie: token=...; HttpOnly; Secure; SameSite=Strict</td>
+        <td class="td-tool">HTTP response headers</td>
+        <td style="color:var(--muted); font-size:12px;">HttpOnly = JS cannot read token, blocks XSS theft</td>
+      </tr>
+      <tr>
+        <td><div class="flow-num">10</div></td>
+        <td class="td-who">Browser</td>
+        <td class="td-what">React receives { success: true }, updates AuthContext, redirects to /dashboard</td>
+        <td class="td-tool">React Router · AuthContext.jsx</td>
+        <td style="color:var(--muted); font-size:12px;">User sees dashboard. Total round-trip: ~80–200ms</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 2 — FRONTEND
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="frontend">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-orange">2</div>
+    <div class="section-header-text">
+      <h2>Frontend Layer — What the User Sees</h2>
+      <div class="tagline">React SPA hosted on S3, delivered globally via CloudFront.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">ANALOGY</span>
+    The frontend is like the interior of a restaurant. It's everything the customer sees and touches — menus, tables, decor. <strong>The kitchen (backend) is hidden.</strong> Your React app is the dining room. Once delivered to the browser, it runs entirely on the user's device — the server is only called when data is needed.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--orange-dim); color:var(--orange);">
+      Frontend Architecture
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  Developer pushes code
+         │
+         ▼
+  GitHub Actions CI/CD
+  npm run build  →  /build folder (optimized static files)
+         │
+         ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  AWS S3 Bucket  (static file storage)                              │
+  │                                                                     │
+  │  index.html          ← entry point, 1 file                        │
+  │  main.[hash].js      ← all your React code (code-split)           │
+  │  [chunk].[hash].js   ← lazy-loaded pages (Dashboard, Analytics…)  │
+  │  styles.[hash].css   ← Tailwind compiled CSS                      │
+  │  /static/media/      ← images, fonts                              │
+  │                                                                     │
+  │  Bucket policy: private (only CloudFront can read it via OAI)     │
+  └─────────────────────┬───────────────────────────────────────────────┘
+                        │ CloudFront Origin Access Identity
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  AWS CloudFront  (CDN — serves from nearest edge location)         │
+  │                                                                     │
+  │  Cache behaviour:                                                  │
+  │   /index.html            → Cache-Control: no-cache (always fresh) │
+  │   /static/js/*.js        → Cache-Control: max-age=31536000        │
+  │     (hashed filename = safe to cache 1 year)                      │
+  │   /api/*                 → NO cache (forwarded to ALB)            │
+  │                                                                     │
+  │  Security:                                                          │
+  │   Content-Security-Policy header                                   │
+  │   HSTS header (force HTTPS)                                        │
+  │   X-Frame-Options: DENY                                            │
+  └─────────────────────┬───────────────────────────────────────────────┘
+                        │ HTTPS
+                        ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  User's Browser  — React SPA running                               │
+  │                                                                     │
+  │  React Router    → handles navigation without page reloads        │
+  │  AuthContext     → stores who is logged in                        │
+  │  ThemeContext    → dark / light mode                              │
+  │  SDGContext      → shared SDG data across components             │
+  │                                                                     │
+  │  Axios (api.js)  → all API calls with auth token attached        │
+  │  Chart.js        → bar, line, radar, heatmap charts              │
+  │  Highcharts      → geographic maps, regional SDG data            │
+  │  jsPDF           → export analytics as PDF                       │
+  │                                                                     │
+  │  Grafana Faro SDK → sends errors + Web Vitals to Grafana Cloud   │
+  └─────────────────────────────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+
+  <div class="comp-grid cg-4">
+    <div class="comp-card cc-orange">
+      <div class="comp-card-title">Routing (React Router)</div>
+      <p>Handles 20+ pages without full page reloads. Like a GPS — changes the view without driving to a new destination.</p>
+      <ul><li>Lazy-loads each page</li><li>ProtectedRoute blocks non-auth users</li><li>Role-based: admin vs regular</li></ul>
+    </div>
+    <div class="comp-card cc-blue">
+      <div class="comp-card-title">State (Context API)</div>
+      <p>Shared memory for the whole app. AuthContext tells every component "who is logged in" without passing it everywhere.</p>
+      <ul><li>AuthContext — user + token</li><li>ThemeContext — dark/light</li><li>SDGContext — SDG list cache</li></ul>
+    </div>
+    <div class="comp-card cc-green">
+      <div class="comp-card-title">API Layer (Axios)</div>
+      <p>All backend calls go through api.js. One place to add auth headers, handle 401 errors, set timeouts.</p>
+      <ul><li>Auto-attaches JWT cookie</li><li>Redirects on session expire</li><li>15s timeout with retry</li></ul>
+    </div>
+    <div class="comp-card cc-purple">
+      <div class="comp-card-title">Charts</div>
+      <p>Two libraries handle different chart types. Chart.js for standard charts, Highcharts for geo maps.</p>
+      <ul><li>Chart.js: bar, line, doughnut</li><li>Highcharts: geographic maps</li><li>force-graph: network viz</li></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 3 — BACKEND
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="backend">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-green">3</div>
+    <div class="section-header-text">
+      <h2>Backend Layer — The Business Logic</h2>
+      <div class="tagline">Node.js + Express API. Handles auth, data processing, and serving every API call.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">ANALOGY</span>
+    The backend is the kitchen. The frontend (waiter) takes orders from the user and passes them to the kitchen. The kitchen <strong>has the recipes</strong> (business logic), talks to the warehouse (database), and sends back the cooked meal (JSON response). Users never enter the kitchen.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--green-dim); color:var(--green);">
+      Backend Request Flow — Inside One App Server
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  HTTP Request arrives from ALB
+         │
+         ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Middleware Pipeline  (runs on EVERY request, in order)            │
+  │                                                                     │
+  │  1. CORS            → allow requests only from your frontend URL   │
+  │  2. Helmet          → set security headers automatically           │
+  │  3. Body Parser     → convert JSON body string → JS object        │
+  │  4. Rate Limiter    → check Redis: is this IP over its limit?     │
+  │  5. Request Logger  → log method, path, request ID to stdout      │
+  └──────────────────────────────┬──────────────────────────────────────┘
+                                 │
+                                 ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Router (routes/index.js)                                          │
+  │                                                                     │
+  │  /api/auth/*         → auth.routes.js                             │
+  │  /api/users/*        → user.routes.js       ← authenticate() first│
+  │  /api/sdgs/*         → sdg.routes.js        ← authenticate() first│
+  │  /api/challenges/*   → challenge.routes.js  ← authenticate() first│
+  │  /api/analytics/*    → analytics.routes.js  ← authenticate() first│
+  │  /api/admin/*        → admin.routes.js      ← authenticate() + isAdmin│
+  │  /api/social/*       → social.routes.js     ← authenticate() first│
+  │  GET /health         → { status: ok, db: ok, uptime: 123s }       │
+  └──────────────────────────────┬──────────────────────────────────────┘
+                                 │
+                                 ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  authenticate() Middleware  (centralized, runs before each route)  │
+  │                                                                     │
+  │  Read JWT from httpOnly cookie                                     │
+  │  Verify signature with JWT_SECRET                                  │
+  │  Check expiry (15 min access token)                                │
+  │  Attach user to req.user                                           │
+  │  If expired → return 401, client uses refresh token               │
+  └──────────────────────────────┬──────────────────────────────────────┘
+                                 │
+                                 ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Controller  (business logic)                                      │
+  │                                                                     │
+  │  e.g. analytics.controller.js:                                    │
+  │   1. Validate query params (date range, SDG filter)               │
+  │   2. Check Redis cache → if hit, return cached result             │
+  │   3. Call analytics.model.js → run SQL query                      │
+  │   4. Process result (calculate percentages, sort, paginate)       │
+  │   5. Store result in Redis with 5-minute TTL                      │
+  │   6. Return { success: true, data: {...} }                        │
+  └──────────────────────────────┬──────────────────────────────────────┘
+                                 │
+                                 ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Model  (database queries only)                                    │
+  │                                                                     │
+  │  Raw SQL with parameterized placeholders ($1, $2)                 │
+  │  Uses pg Pool (10 connections shared across all requests)         │
+  │  Never builds SQL strings from user input (prevents injection)    │
+  └─────────────────────────────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+
+  <div class="comp-grid cg-3">
+    <div class="comp-card cc-green">
+      <div class="comp-card-title">API Endpoints (14 route files)</div>
+      <ul>
+        <li>/api/auth — register, login, refresh, OAuth</li>
+        <li>/api/sdgs — 17 SDGs, targets, indicators</li>
+        <li>/api/challenges — CRUD + participation</li>
+        <li>/api/analytics — 3 tiers: basic, extended, comprehensive</li>
+        <li>/api/admin — admin-only operations</li>
+        <li>/api/social — posts, follows, likes, comments</li>
+      </ul>
+    </div>
+    <div class="comp-card cc-teal">
+      <div class="comp-card-title">Caching Strategy (Redis)</div>
+      <ul>
+        <li>Rate limit counters per IP (persistent)</li>
+        <li>SDG/target/indicator lookups (1hr TTL)</li>
+        <li>Leaderboard rankings (5min TTL)</li>
+        <li>Analytics query results (5min TTL)</li>
+        <li>Session data (7d TTL)</li>
+      </ul>
+    </div>
+    <div class="comp-card cc-yellow">
+      <div class="comp-card-title">Security Layers</div>
+      <ul>
+        <li>JWT in httpOnly cookie (not localStorage)</li>
+        <li>bcryptjs password hashing (cost 12)</li>
+        <li>Rate limiting: 20 auth, 500 general per 15m</li>
+        <li>Parameterized SQL (no injection possible)</li>
+        <li>CORS whitelist — only your domain allowed</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 4 — DATABASE
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="database">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-purple">4</div>
+    <div class="section-header-text">
+      <h2>Database Layer — Where Everything is Stored</h2>
+      <div class="tagline">PostgreSQL with read replicas, materialized views, and Redis caching in front of it.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">ANALOGY</span>
+    The database is a massive filing cabinet. The <strong>primary</strong> is the only one you write to. The <strong>replicas</strong> are photocopies you read from. <strong>Redis</strong> is a sticky note on your desk — much faster than opening the filing cabinet, but it eventually expires and you go back to the cabinet. This setup means reads can happen on copies, so you never overwhelm the original.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--purple-dim); color:var(--purple);">
+      Database Architecture — Reads, Writes, and Caching
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  App Server (write request: new challenge, new post, update user)
+         │
+         ▼  Always writes to PRIMARY
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  RDS PostgreSQL  — PRIMARY  (ca-central-1a)                        │
+  │                                                                     │
+  │  15 tables:                                                        │
+  │   users              challenges          sdgs                      │
+  │   targets            indicators          user_challenges           │
+  │   follows            posts               post_images               │
+  │   likes              comments            audit_log                 │
+  │   schema_migrations  challenge_sdg_mappings                        │
+  │                                                                     │
+  │  Auto-replicates to replicas every few milliseconds               │
+  └──────────────────────┬──────────────────────────────────────────────┘
+                         │ async replication
+          ┌──────────────┴────────────────────┐
+          ▼                                   ▼
+  ┌──────────────────────────┐    ┌───────────────────────────────┐
+  │  READ REPLICA 1          │    │  READ REPLICA 2               │
+  │  (ca-central-1b)         │    │  (ca-central-1c)              │
+  │                          │    │                               │
+  │  Handles:                │    │  Handles:                     │
+  │  · Dashboard queries     │    │  · Heavy analytics queries    │
+  │  · User profile reads    │    │  · /api/analytics/extended    │
+  │  · SDG lookups           │    │  · /api/analytics/comprehensive│
+  │  · Social feed reads     │    │  · Report generation         │
+  └──────────────────────────┘    └───────────────────────────────┘
+
+  ─────────────────────────────────────────────────────────────────────
+  CACHING LAYER (in front of DB — reduces 80% of DB queries)
+  ─────────────────────────────────────────────────────────────────────
+
+  App Server checks Redis FIRST:
+         │
+         ├── Cache HIT  → return data in ~1ms, DB not touched
+         │
+         └── Cache MISS → query DB → store result in Redis → return
+
+  What lives in Redis:
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Key                          │  TTL    │  Why                      │
+  │  sdg:all                      │  1 hr   │  SDGs never change        │
+  │  leaderboard:global           │  5 min  │  OK if slightly stale     │
+  │  analytics:sdg:{id}:{date}    │  5 min  │  Heavy query, cacheable   │
+  │  rate:login:{ip}              │  15 min │  Security rate limiter    │
+  │  session:refresh:{userId}     │  7 days │  Refresh token store      │
+  └─────────────────────────────────────────────────────────────────────┘
+
+  ─────────────────────────────────────────────────────────────────────
+  MATERIALIZED VIEWS  (pre-computed analytics — refreshed every 5 min)
+  ─────────────────────────────────────────────────────────────────────
+
+  mv_sdg_completion_rates    → overall SDG progress by goal
+  mv_user_engagement         → active users, challenge completion rates
+  mv_challenge_leaderboard   → top performers, cached ranking
+  mv_regional_impact         → geographic SDG progress for maps
+  mv_trend_analysis          → weekly/monthly trend data for line charts
+      </pre>
+    </div>
+  </div>
+
+  <div class="comp-grid cg-3">
+    <div class="comp-card cc-purple">
+      <div class="comp-card-title">Why 3 Instances?</div>
+      <p>At 10M users, analytics queries can take 2–5 seconds. Running them on the primary would block every user's login or dashboard load. Replicas absorb the heavy read traffic.</p>
+      <ul><li>Primary: writes only</li><li>Replica 1: fast reads (dashboards)</li><li>Replica 2: slow analytics reads</li></ul>
+    </div>
+    <div class="comp-card cc-teal">
+      <div class="comp-card-title">Materialized Views</div>
+      <p>Instead of recomputing "total SDG progress globally" on every request (scanning millions of rows), we pre-compute it every 5 minutes and store the result. Reads become instant.</p>
+      <ul><li>Pre-computed, not live queries</li><li>Refreshed by pg_cron scheduler</li><li>Makes analytics pages sub-100ms</li></ul>
+    </div>
+    <div class="comp-card cc-yellow">
+      <div class="comp-card-title">Backups & Safety</div>
+      <ul><li>Automated daily snapshots (35-day retention)</li><li>Point-in-time recovery (restore to any second)</li><li>Multi-AZ: if one datacenter fails, auto-failover to standby in &lt;60s</li><li>Soft deletes — nothing is ever truly deleted</li></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 5 — INFRASTRUCTURE
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="infra">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-teal">5</div>
+    <div class="section-header-text">
+      <h2>Infrastructure Layer — The Cloud Plumbing</h2>
+      <div class="tagline">VPC, subnets, security groups, ECS, IAM — the "invisible wiring" that holds everything together.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">ANALOGY</span>
+    Infrastructure is the building your restaurant lives in. <strong>The VPC</strong> is the building walls — nothing gets in unless you open a door. <strong>Subnets</strong> are floors — public floor (lobby) faces the street, private floor (kitchen) has no public entrance. <strong>Security Groups</strong> are the locked doors between rooms.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--teal-dim); color:var(--teal);">
+      AWS VPC Network Layout — ca-central-1
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  AWS Region: ca-central-1  (Canada)
+  ┌────────────────────────────────────────────────────────────────────────────┐
+  │  VPC  10.0.0.0/16  (your private network — nothing public by default)     │
+  │                                                                            │
+  │  ┌─────────────────────────────────────────────────────────────────────┐  │
+  │  │  PUBLIC SUBNETS  (has route to internet via Internet Gateway)       │  │
+  │  │                                                                     │  │
+  │  │   AZ-1a: 10.0.1.0/24            AZ-1b: 10.0.2.0/24               │  │
+  │  │   ┌────────────────────┐         ┌───────────────────────┐        │  │
+  │  │   │  AWS ALB           │         │  AWS ALB (standby)    │        │  │
+  │  │   │  (Load Balancer)   │         │  auto-failover        │        │  │
+  │  │   └────────────────────┘         └───────────────────────┘        │  │
+  │  │   NAT Gateway (outbound only for private subnet)                  │  │
+  │  └─────────────────────────────────────────────────────────────────────┘  │
+  │                                   │                                        │
+  │                    Security Group: only 443/80 inbound                     │
+  │                                   │                                        │
+  │  ┌─────────────────────────────────────────────────────────────────────┐  │
+  │  │  PRIVATE SUBNETS  (no public internet access — very secure)        │  │
+  │  │                                                                     │  │
+  │  │   AZ-1a: 10.0.10.0/24           AZ-1b: 10.0.11.0/24              │  │
+  │  │   ┌──────────────────────┐       ┌──────────────────────┐         │  │
+  │  │   │  ECS Fargate Tasks   │       │  ECS Fargate Tasks   │         │  │
+  │  │   │  Node.js :3000       │       │  Node.js :3000       │         │  │
+  │  │   │  + Grafana Alloy     │       │  + Grafana Alloy     │         │  │
+  │  │   └──────────────────────┘       └──────────────────────┘         │  │
+  │  │   Security Group: only port 3000 from ALB security group          │  │
+  │  └─────────────────────────────────────────────────────────────────────┘  │
+  │                                   │                                        │
+  │                    Security Group: only port 5432 from ECS security group  │
+  │                                   │                                        │
+  │  ┌─────────────────────────────────────────────────────────────────────┐  │
+  │  │  ISOLATED SUBNETS  (database tier — most locked down)              │  │
+  │  │                                                                     │  │
+  │  │   AZ-1a: 10.0.20.0/24           AZ-1b: 10.0.21.0/24              │  │
+  │  │   ┌──────────────────────┐       ┌──────────────────────┐         │  │
+  │  │   │  RDS PostgreSQL      │       │  RDS Standby         │         │  │
+  │  │   │  PRIMARY             │       │  (auto-failover)     │         │  │
+  │  │   └──────────────────────┘       └──────────────────────┘         │  │
+  │  │   AZ-1c: 10.0.22.0/24                                             │  │
+  │  │   ┌──────────────────────┐   ┌──────────────────────────────┐    │  │
+  │  │   │  Read Replica 1      │   │  ElastiCache Redis           │    │  │
+  │  │   └──────────────────────┘   └──────────────────────────────┘    │  │
+  │  └─────────────────────────────────────────────────────────────────────┘  │
+  └────────────────────────────────────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+
+  <div class="comp-grid cg-4">
+    <div class="comp-card cc-teal">
+      <div class="comp-card-title">ECS Fargate</div>
+      <p>Runs your Docker containers without managing servers. AWS handles OS patches, hardware, scaling. You just say "run 4 copies of my container."</p>
+      <ul><li>Auto Scaling: 2–20 tasks</li><li>Scale on CPU &gt; 70%</li><li>Zero-downtime rolling deploy</li></ul>
+    </div>
+    <div class="comp-card cc-blue">
+      <div class="comp-card-title">AWS ALB</div>
+      <p>Application Load Balancer distributes traffic. If one ECS task crashes, ALB stops sending it traffic within 30 seconds.</p>
+      <ul><li>Health check: GET /health</li><li>Drains connections gracefully</li><li>Sticky sessions (optional)</li></ul>
+    </div>
+    <div class="comp-card cc-orange">
+      <div class="comp-card-title">AWS Secrets Manager</div>
+      <p>Stores all secrets (DB password, JWT secret, API keys). ECS tasks fetch them at startup. No secrets in .env files or code.</p>
+      <ul><li>Automatic rotation support</li><li>IAM controls who can read</li><li>Audit log of every access</li></ul>
+    </div>
+    <div class="comp-card cc-green">
+      <div class="comp-card-title">GitHub Actions CI/CD</div>
+      <p>Every push to main automatically runs tests, builds a Docker image, pushes it to ECR, and deploys to ECS. No manual SSH.</p>
+      <ul><li>Lint + test gate on every PR</li><li>Docker build → AWS ECR</li><li>ECS rolling deploy + CW invalidation</li></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 6 — OBSERVABILITY
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="observability">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-yellow">6</div>
+    <div class="section-header-text">
+      <h2>Observability — Knowing What's Happening</h2>
+      <div class="tagline">Grafana Stack (free). Logs + Traces + Metrics + Frontend RUM — all in one place.</div>
+    </div>
+  </div>
+
+  <div class="explainer">
+    <span class="tip">ANALOGY</span>
+    Observability is the <strong>dashboard in your car</strong>. Speed = request rate. Engine temperature = CPU usage. Warning lights = error alerts. Without it, you're driving blind and only discover problems when a user emails you. With it, you see problems forming before they affect users.
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--yellow-dim); color:var(--yellow);">
+      Grafana Observability Stack — Free Tier
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  DATA SOURCES                     COLLECTION                GRAFANA CLOUD
+  ─────────────────────────────────────────────────────────────────────────────
+
+  React SPA (browser)
+  └── Grafana Faro SDK  ──────────────────────────────────────► Grafana Faro
+      Core Web Vitals                                           · LCP, FID, CLS
+      JS errors + stack traces                                  · JS error rate
+      User session traces                                       · Session replay
+
+  Node.js App (ECS)
+  ├── pino logger (JSON)
+  │   └── stdout ──────────────────────────────────────────────► Grafana Loki
+  │                                                              · Search by request ID
+  │                                                              · Filter by error level
+  │                                                              · 50GB/mo free
+  ├── prom-client (/metrics endpoint)
+  │   └── Alloy scrapes ──────────────────────────────────────► Grafana Mimir
+  │       req rate, error rate,                                  (Prometheus)
+  │       DB pool size, Redis hits                              · Alert rules
+  │                                                              · 10K metrics free
+  └── OpenTelemetry SDK (OTLP)
+      └── Alloy receives ─────────────────────────────────────► Grafana Tempo
+          trace_id on every request                             · Full request trace
+          DB query spans                                        · Service map
+          Redis call durations                                  · 50GB traces free
+
+  postgres_exporter (sidecar)
+  └── RDS metrics ─────────────────────────────────────────────► Grafana Mimir
+      connections, query time,                                   (same dashboard)
+      table bloat, lock waits
+
+  ─────────────────────────────────────────────────────────────────────────────
+  GRAFANA DASHBOARDS  (everything in one screen)
+  ─────────────────────────────────────────────────────────────────────────────
+
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │  API Overview Dashboard                                               │
+  │  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌─────────────┐ │
+  │  │ Req/sec: 847 │ │ Error %: 0.1 │ │ P99 lat: 180ms│ │ CPU: 42%   │ │
+  │  └──────────────┘ └──────────────┘ └──────────────┘ └─────────────┘ │
+  │  [Request rate graph 24h]          [Error rate by route]             │
+  │  [DB connections: 23/50]           [Redis hit rate: 87%]             │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  ALERTS → Grafana OnCall → Slack / Email
+  · Error rate > 1% for 5 min
+  · P99 latency > 2000ms
+  · DB connections > 80% of pool
+  · ECS task count = 0 (all tasks crashed)
+  · Redis memory > 80%
+      </pre>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 7 — SCALE TO 10M USERS
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="scale">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-pink">7</div>
+    <div class="section-header-text">
+      <h2>Scaling to 10 Million Users</h2>
+      <div class="tagline">What breaks first, what to fix, and what the architecture looks like at each stage of growth.</div>
+    </div>
+  </div>
+
+  <div class="scale-banner">
+    <div class="scale-icon">📊</div>
+    <div class="scale-body">
+      <h3>10 Million Users — What Does That Actually Mean?</h3>
+      <p>Assume <strong>5% daily active users</strong> = 500,000 DAU. Peak hour = 10% of DAU = <strong>50,000 concurrent users</strong>. If each makes 10 API calls per session = <strong>500,000 requests/hour = ~140 requests/second peak</strong>. Your current single EC2 handles maybe 200 req/sec before degrading. You need headroom, not just capacity.</p>
+    </div>
+  </div>
+
+  <div class="arch-box">
+    <div class="arch-box-header" style="background:var(--pink-dim); color:var(--pink);">
+      Architecture at Each Growth Stage
+    </div>
+    <div class="arch-box-body">
+      <pre class="diagram">
+  ┌─────────────────────────────────────────────────────────────────────────────┐
+  │  STAGE 1:  0 → 10,000 users   (Current + Quick Wins)                       │
+  │                                                                             │
+  │  CloudFront + S3  →  ALB  →  ECS (2 tasks, t3.medium)  →  RDS (db.t3.medium)│
+  │  Redis (cache.t3.micro)  ·  Grafana Cloud free tier                        │
+  │  GitHub Actions CI/CD  ·  Secrets Manager                                  │
+  │                                                                             │
+  │  Cost estimate: ~$120–200/mo                                               │
+  └─────────────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+  ┌─────────────────────────────────────────────────────────────────────────────┐
+  │  STAGE 2:  10K → 500K users   (Add Read Replicas + Async Jobs)             │
+  │                                                                             │
+  │  Add: RDS read replica for analytics queries                               │
+  │  Add: SQS queue for email sending, heavy report generation                │
+  │  Add: Lambda workers consuming the SQS queue                              │
+  │  Add: ElastiSearch for full-text challenge/post search                    │
+  │  Scale: ECS 4–10 tasks, RDS db.t3.large                                  │
+  │                                                                             │
+  │  Key insight: don't make the user wait for emails or reports              │
+  │   User clicks "export PDF" → queue job → return immediately              │
+  │   Lambda generates PDF → uploads to S3 → notifies user via WebSocket     │
+  │                                                                             │
+  │  Cost estimate: ~$400–800/mo                                              │
+  └─────────────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+  ┌─────────────────────────────────────────────────────────────────────────────┐
+  │  STAGE 3:  500K → 5M users    (Global Distribution + CQRS)                │
+  │                                                                             │
+  │  Add: Multi-region (us-east-1 + eu-west-1 as read-only replicas)         │
+  │  Add: Global Accelerator (routes to nearest AWS region)                   │
+  │  Add: CQRS pattern — separate "write" API from "read" API                │
+  │    Write path: POST /challenges → strict validation → primary DB         │
+  │    Read path:  GET /analytics  → materialized views → Redis → replica    │
+  │  Add: CDK / Terraform for infrastructure as code                         │
+  │  Scale: ECS 10–40 tasks, RDS db.r6g.xlarge with 2 replicas              │
+  │  Add: WAF (Web Application Firewall) in front of CloudFront              │
+  │                                                                             │
+  │  Cost estimate: ~$2,000–5,000/mo                                         │
+  └─────────────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+  ┌─────────────────────────────────────────────────────────────────────────────┐
+  │  STAGE 4:  5M → 10M+ users   (Microservices + Event-Driven)               │
+  │                                                                             │
+  │  Split monolith into services:                                             │
+  │   auth-service       → handles login, tokens, OAuth                       │
+  │   user-service       → profiles, preferences, following                   │
+  │   challenge-service  → challenge CRUD, participation tracking             │
+  │   analytics-service  → all analytics endpoints (separate DB)             │
+  │   social-service     → posts, feed, likes, comments                      │
+  │   notification-service → emails, push notifications                      │
+  │                                                                             │
+  │  Event backbone: AWS EventBridge or Kafka                                 │
+  │   "user completed challenge" → event                                      │
+  │   → analytics-service updates stats                                      │
+  │   → notification-service sends email                                     │
+  │   → social-service posts to feed                                         │
+  │   (services don't call each other directly — decoupled)                  │
+  │                                                                             │
+  │  Data: Aurora PostgreSQL (auto-scales storage) + DynamoDB for feed       │
+  │  Cost estimate: ~$8,000–20,000/mo                                        │
+  └─────────────────────────────────────────────────────────────────────────────┘
+      </pre>
+    </div>
+  </div>
+
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:18%">Layer</th>
+        <th class="col-now" style="width:35%">Today (Single EC2)</th>
+        <th class="col-prod" style="width:47%">At 10M Users</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="td-layer">Frontend Delivery</td>
+        <td class="td-now">Nginx serves files from EC2 disk. All users hit same server.</td>
+        <td class="td-prod">S3 + CloudFront. Files served from edge in Tokyo, London, São Paulo — 50ms vs 300ms.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">App Servers</td>
+        <td class="td-now">1 PM2 process on 1 EC2. Crashes = full outage.</td>
+        <td class="td-prod">ECS 10–40 tasks. Auto-scales. One task crashing = ~2.5% capacity loss, invisible to users.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Database Reads</td>
+        <td class="td-now">All reads + writes on 1 RDS instance. Analytics kills performance.</td>
+        <td class="td-prod">Primary (writes) + 2 replicas (reads). Analytics on Replica 2 never impacts user login speed.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Database Writes</td>
+        <td class="td-now">Direct writes, synchronous. DB connection pool of 10.</td>
+        <td class="td-prod">SQS queue buffers write spikes. Connection pooling via RDS Proxy (1000s of connections).</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Caching</td>
+        <td class="td-now">No cache. Every request hits PostgreSQL.</td>
+        <td class="td-prod">Redis caches 80% of reads. SDG data, leaderboards, analytics results. DB load drops 80%.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Search</td>
+        <td class="td-now">SQL ILIKE queries (slow, no ranking).</td>
+        <td class="td-prod">OpenSearch (ElasticSearch). Full-text ranked search across challenges, posts, users.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Heavy Jobs</td>
+        <td class="td-now">PDF export blocks API request for 5–10 seconds.</td>
+        <td class="td-prod">SQS + Lambda. User gets instant response, PDF generated async, delivered via S3 signed URL.</td>
+      </tr>
+      <tr>
+        <td class="td-layer">Deployments</td>
+        <td class="td-now">Manual SSH scripts. No tests. Downtime during deploy.</td>
+        <td class="td-prod">GitHub Actions. Zero-downtime rolling deploy. Automatic rollback if health check fails.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 8 — FUTURE FEATURES
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="future">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-yellow">8</div>
+    <div class="section-header-text">
+      <h2>Futuristic Features — What's Possible Next</h2>
+      <div class="tagline">Technologies that could transform the SDG platform from a dashboard into a living ecosystem.</div>
+    </div>
+  </div>
+
+  <div class="comp-grid cg-3">
+
+    <div class="comp-card cc-purple">
+      <div class="comp-card-title">🤖 AI-Powered SDG Matching</div>
+      <p>Use an LLM to analyze a user's profile, location, and past activities to recommend the most impactful SDG challenges for them personally.</p>
+      <ul>
+        <li>AWS Bedrock (Claude / Titan) for inference</li>
+        <li>pgvector extension for semantic similarity</li>
+        <li>Personalization improves engagement 3–5x</li>
+        <li>Natural language challenge search</li>
+      </ul>
+    </div>
+
+    <div class="comp-card cc-blue">
+      <div class="comp-card-title">🔗 Blockchain Verification</div>
+      <p>Issue tamper-proof NFT certificates when users complete verified challenges. Stored on Polygon (low-cost Ethereum sidechain).</p>
+      <ul>
+        <li>Polygon smart contract (already planned)</li>
+        <li>SHA-256 hash of evidence → on-chain</li>
+        <li>Verifiable credentials standard (W3C)</li>
+        <li>Shareable on LinkedIn / portfolio</li>
+      </ul>
+    </div>
+
+    <div class="comp-card cc-green">
+      <div class="comp-card-title">📱 Mobile App (React Native)</div>
+      <p>Share 90% of business logic with the web app. Native push notifications for challenge deadlines, social interactions, SDG news.</p>
+      <ul>
+        <li>React Native — same React knowledge</li>
+        <li>Expo for rapid development</li>
+        <li>AWS SNS for push notifications</li>
+        <li>Offline-first with local SQLite cache</li>
+      </ul>
+    </div>
+
+    <div class="comp-card cc-orange">
+      <div class="comp-card-title">⚡ Real-Time Features</div>
+      <p>Live leaderboard updates, real-time social feed, instant notifications when someone likes your post — without polling.</p>
+      <ul>
+        <li>WebSockets via AWS API Gateway v2</li>
+        <li>Or Server-Sent Events (simpler)</li>
+        <li>Redis Pub/Sub as message broker</li>
+        <li>Live impact counters on SDG pages</li>
+      </ul>
+    </div>
+
+    <div class="comp-card cc-teal">
+      <div class="comp-card-title">🌍 Multi-Region Global Deployment</div>
+      <p>Active-active deployment in 3 AWS regions. Users in Europe hit Frankfurt, Asia hits Tokyo, Americas hit Canada. Sub-100ms everywhere.</p>
+      <ul>
+        <li>AWS Global Accelerator for routing</li>
+        <li>Aurora Global Database (1s lag replication)</li>
+        <li>Route53 latency-based routing</li>
+        <li>GDPR compliance via EU region</li>
+      </ul>
+    </div>
+
+    <div class="comp-card cc-pink">
+      <div class="comp-card-title">📊 Impact Analytics Platform</div>
+      <p>Turn SDG data into a public-facing impact dashboard. Show governments and NGOs real measurable data on SDG progress by region.</p>
+      <ul>
+        <li>AWS Redshift for data warehouse</li>
+        <li>Apache Spark for batch processing</li>
+        <li>Embedded Grafana public dashboards</li>
+        <li>API for third-party integrations</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+  STEP 9 — ROADMAP TIMELINE
+══════════════════════════════════════════════════════════════ -->
+<div class="section" id="roadmap">
+  <div class="divider"></div>
+  <div class="section-header" style="margin-top:40px;">
+    <div class="step-num sn-blue">9</div>
+    <div class="section-header-text">
+      <h2>Implementation Roadmap</h2>
+      <div class="tagline">A phased plan from current state to a production-grade, 10M-user platform.</div>
+    </div>
+  </div>
+
+  <div class="timeline">
+
+    <div class="tl-item phase-now">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 1 — Security Baseline</div>
+      <div class="tl-title">Fix Critical Gaps Before Anything Else</div>
+      <div class="tl-desc">
+        Enforce HTTPS with an ACM certificate. Move JWT from localStorage to httpOnly cookies.
+        Add Content-Security-Policy headers via Nginx or CloudFront. Move secrets from .env files
+        to AWS Secrets Manager. These are not optional — they must happen before real users arrive.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">ACM Certificate</span>
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">httpOnly Cookies</span>
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">CSP Headers</span>
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">Secrets Manager</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-now">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 2 — Decouple Frontend</div>
+      <div class="tl-title">S3 + CloudFront for React App</div>
+      <div class="tl-desc">
+        Move the React build from EC2 disk to an S3 bucket. Put CloudFront in front of it.
+        This reduces EC2 load by ~60% (no more static file serving), enables global edge caching,
+        and decouples frontend deploys from backend deploys completely.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">S3 Static Hosting</span>
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">CloudFront CDN</span>
+        <span class="tl-tag" style="background:var(--green-dim); color:var(--green);">OAI Policy</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-near">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 3 — Containerize Backend</div>
+      <div class="tl-title">Docker + ECS Fargate + ALB</div>
+      <div class="tl-desc">
+        Wrap the Node.js app in a Dockerfile. Push to AWS ECR. Run on ECS Fargate with 2 tasks
+        minimum. Put an ALB in front. Add a /health endpoint. Add GitHub Actions for automated
+        deployment. This is the foundation for everything else — without containers, you cannot
+        scale horizontally.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">Dockerfile</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">ECS Fargate</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">ALB</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">GitHub Actions</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">/health endpoint</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-near">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 4 — Caching + Rate Limiting</div>
+      <div class="tl-title">ElastiCache Redis</div>
+      <div class="tl-desc">
+        Add an ElastiCache Redis cluster. Replace the in-memory rate limiter with Redis-backed one
+        (works across all ECS tasks). Cache SDG data (1hr TTL), leaderboard (5min TTL), analytics
+        results (5min TTL). This single change typically reduces database load by 70–80%.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">ElastiCache Redis</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">rate-limit-redis</span>
+        <span class="tl-tag" style="background:var(--blue-dim); color:var(--blue);">Query caching</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-mid">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 5 — Observability</div>
+      <div class="tl-title">Grafana Cloud Free Tier</div>
+      <div class="tl-desc">
+        Add pino structured logging. Add OpenTelemetry SDK to Node.js. Add prom-client metrics.
+        Add Grafana Faro to React. Deploy Grafana Alloy as ECS sidecar. Set up Grafana Cloud
+        account (free). Create dashboards for error rate, latency, DB connections. Set up
+        Slack alerts. Now you know about problems before users do.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">Grafana Cloud</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">pino + OTEL</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">Grafana Faro (RUM)</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">Slack Alerts</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-mid">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 6 — Database Scaling</div>
+      <div class="tl-title">Read Replicas + Materialized Views</div>
+      <div class="tl-desc">
+        Add an RDS read replica. Route analytics endpoints (/api/analytics/extended, /comprehensive)
+        to the replica. Convert heavy analytics views to MATERIALIZED VIEWs with pg_cron refresh.
+        Add partial indexes on deleted_at IS NULL. Enable RDS Performance Insights. This is what
+        makes the platform survive 100K+ concurrent users.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">RDS Read Replica</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">MATERIALIZED VIEW</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">pg_cron</span>
+        <span class="tl-tag" style="background:var(--orange-dim); color:var(--orange);">Performance Insights</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-future">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 7 — Async Architecture</div>
+      <div class="tl-title">SQS Queues + Lambda Workers</div>
+      <div class="tl-desc">
+        Move PDF export, email sending, and report generation to async background jobs via
+        Amazon SQS. Lambda workers consume the queue. Users get instant responses. WebSockets
+        (or Server-Sent Events) for real-time feed updates and live leaderboard.
+        This is what the largest platforms use to stay fast under load.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">Amazon SQS</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">AWS Lambda</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">WebSockets</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">Real-time Feed</span>
+      </div>
+    </div>
+
+    <div class="tl-item phase-future">
+      <div class="tl-dot"></div>
+      <div class="tl-phase">Phase 8 — AI + Blockchain</div>
+      <div class="tl-title">Personalization + Verifiable Credentials</div>
+      <div class="tl-desc">
+        AWS Bedrock for AI-powered challenge recommendations using pgvector semantic similarity.
+        Polygon smart contracts for blockchain-verified SDG achievement certificates.
+        OpenSearch for full-text challenge and post search. These features differentiate
+        the platform from any competitor.
+      </div>
+      <div class="tl-tags">
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">AWS Bedrock (AI)</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">pgvector</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">Polygon Blockchain</span>
+        <span class="tl-tag" style="background:var(--purple-dim); color:var(--purple);">OpenSearch</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<footer>
+  SDG Impact Dashboard · Complete Architecture Guide · Built for 10M users · 2026-02-26<br>
+  Stack: React 19 · Node.js 22 · PostgreSQL 14+ · AWS ca-central-1 · Grafana Cloud (free)
+</footer>
+
+</body>
+</html>

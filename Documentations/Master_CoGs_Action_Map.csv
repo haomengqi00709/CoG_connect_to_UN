@@ -1,0 +1,39 @@
+SDG,Lesson Title,Challenge Number,Primary SDG,Secondary SDGs,Targets,Indicators,Impact Metric Suggestion,Impact Metrics (Final),Points,Evidence Requirements,SDG Code (Internal Use)
+SDG 1 - No Poverty,1.1 Financial Literacy - Learning How to Budget,1005,1,3,1.4,1.4.1,Budget created (Y/N); Days tracked (#); Reflection submitted (Y/N),,300,Audio upload; Video upload; Written reflection,1.4.1.1005
+SDG 1 - No Poverty,1.1 Financial Literacy - Learning How to Budget,1005,3,1,3.4,3.4.2,Budget created (Y/N); Days tracked (#); Reflection submitted (Y/N),,300,Audio upload; Video upload; Written reflection,3.4.2.1005
+SDG 2 - Zero Hunger,2.1 Sustainable Agriculture - Crop Diversification for Food Security,2005,2,,2.4,2.4.1,Crops planted (# types); Months maintained (#),,300,Photo upload,2.4.1.2005
+SDG 3 - Good Health and Well-being,3.1 The Importance of Physical Activity for Health,3005,3,,3.4,3.4.1,Days active (#); Minutes active (total),,600,Audio upload; Photo upload; Video upload; Written reflection,3.4.1.3005
+SDG 4 - Quality Education,4.1 Promoting Digital Literacy,4005,4,5,4.4,4.4.1,Donations made (#); Sponsorship verified (Y/N),,600,Proof/receipt upload,4.4.1.4005
+SDG 5 - Gender Equality,5.1 Equal Access to Education for Girls,4005,4,5,4.6,4.6.1,Donations made (#); Sponsorship verified (Y/N),,300,Photo upload; Proof/receipt upload,4.6.1.4005
+SDG 5 - Gender Equality,5.1 Equal Access to Education for Girls,4005,5,4,5.1,5.1.1,Donations made (#); Sponsorship verified (Y/N),,300,Photo upload; Proof/receipt upload,5.1.1.4005
+SDG 6 - Clean Water and Sanitation,6.1 Water Conservation at Home,6005,6,,6.4,6.4.1,Estimated water saved (litres); Days practiced (#),,300,,6.4.1.6005
+SDG 7 - Affordable and Clean Energy,7.1 Solar Power for Clean Energy,7005,7,11,7.2,7.2.1,Energy actions completed (#); Estimated kWh saved/generated (optional),,600,,7.2.1.7005
+SDG 7 - Affordable and Clean Energy,7.1 Solar Power for Clean Energy,7005,11,7,11.6,11.6.2,Energy actions completed (#); Estimated kWh saved/generated (optional),,600,,11.6.2.7005
+SDG 8 - Decent Work and Economic Growth,8.1 The Importance of Fair Wages,1010,1,8; 10,1.1,1.1.1,Advocacy actions (#); Letters/petitions submitted (#),,600,,1.1.1.1010
+SDG 8 - Decent Work and Economic Growth,8.1 The Importance of Fair Wages,1010,8,1; 10,8.5,8.5.1,Advocacy actions (#); Letters/petitions submitted (#),,600,,8.5.1.1010
+SDG 8 - Decent Work and Economic Growth,8.1 The Importance of Fair Wages,1010,10,1; 8,10.2,10.2.1,Advocacy actions (#); Letters/petitions submitted (#),,600,,10.2.1.1010
+"SDG 9 - Industry, Innovation and Infrastructure",9.1 Building Resilient Infrastructure,9005,9,11,9.1,9.1.1,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,9.1.1.9005
+"SDG 9 - Industry, Innovation and Infrastructure",9.1 Building Resilient Infrastructure,9005,11,9,11.5,11.5.1,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,11.5.1.9005
+"SDG 9 - Industry, Innovation and Infrastructure",9.1 Building Resilient Infrastructure,9005,11,9,11.5,11.5.2,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,11.5.2.9005
+"SDG 9 - Industry, Innovation and Infrastructure",9.1 Building Resilient Infrastructure,9005,11,9,11.5,11.5.3,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,11.5.3.9005
+SDG 10 - Reduced Inequalities,10.1 Advocate for Equal Opportunities,4010,4,10,4.5,4.5.1,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,4.5.1.4010
+SDG 10 - Reduced Inequalities,10.1 Advocate for Equal Opportunities,4010,10,4,10.3,10.3.1,Advocacy actions (#); Letters/petitions submitted (#),,600,Photo upload; Proof/receipt upload,10.3.1.4010
+SDG 11 - Sustainable Cities and Communities,11.1 Creating Green Urban Space,11005,11,,11.6,11.6.2,Trees planted (#); Native species used (Y/N),,300,,11.6.2.11005
+SDG 12 - Responsible Consumption and Production,12.1 Reducing Plastic Waste,12005,12,14,12.5,12.5.1,Days avoiding single-use plastic (#); Items avoided (#),,300,Audio upload; Photo upload; Video upload; Written reflection,12.5.1.12005
+SDG 12 - Responsible Consumption and Production,12.1 Reducing Plastic Waste,12005,14,12,14.1,14.1.1,Days avoiding single-use plastic (#); Items avoided (#),,300,Audio upload; Photo upload; Video upload; Written reflection,14.1.1.12005
+SDG 13 - Climate Action,13.1 Reducing Carbon Footprint,13005,13,,13.2,13.2.2,,,600,Photo upload; Proof/receipt upload; Screenshot/proof,13.2.2.13005
+SDG 13 - Climate Action,13.2 Treading Water - Impact of Catastrophic Flooding on Housing Market,11010,11,13,11.5,11.5.1,,,300,Photo upload,11.5.1.11010
+SDG 13 - Climate Action,13.2 Treading Water - Impact of Catastrophic Flooding on Housing Market,11010,11,13,11.5,11.5.2,,,300,Photo upload,11.5.2.11010
+SDG 13 - Climate Action,13.2 Treading Water - Impact of Catastrophic Flooding on Housing Market,11010,11,13,11.5,11.5.3,,,300,Photo upload,11.5.3.11010
+SDG 13 - Climate Action,13.2 Treading Water - Impact of Catastrophic Flooding on Housing Market,11010,13,11,13.1,13.1.1,,,300,Photo upload,13.1.1.11010
+SDG 14 - Life below Water,14.1 Reducing Ocean Plastic Pollution,14005,14,,14.1,14.1.1,Cleanup events (#); Waste collected (kg/bags),,300,Photo upload; Proof/receipt upload,14.1.1.14005
+SDG 15 - Life on Land,15.1 Bird Conservation,15005,15,,15.5,15.5.1,,,300,Photo upload,15.5.1.15005
+SDG 15 - Life on Land,15.2 Keeping Cats Indoors,15010,15,,15.5,15.5.1,,,300,Photo upload; Proof/receipt upload,15.5.1.15010
+SDG 15 - Life on Land,15.3 Milkweed and Monarchs Conservation,15015,15,,15.5,15.5.1,Pollinator plants planted (#); Follow-up submissions (#),,600,Audio upload; Photo upload; Video upload; Written reflection,15.5.1.15015
+SDG 15 - Life on Land,15.4 Monarch Populations and Conservation in North America,15020,15,,15.5,15.5.1,,,300,Audio upload; Photo upload; Video upload; Written reflection,15.5.1.15020
+SDG 15 - Life on Land,15.5 Protecting Endangered Species,14010,14,15,14.4,14.4.1,Donations made (#); Sponsorship verified (Y/N),,600,Photo upload; Proof/receipt upload,14.4.1.14010
+SDG 15 - Life on Land,15.5 Protecting Endangered Species,14010,15,14,15.5,15.5.1,Donations made (#); Sponsorship verified (Y/N),,600,Photo upload; Proof/receipt upload,15.5.1.14010
+"SDG 16 - Peace, Justice, and Strong Institutions",16.1 Advocating for Human Rights,5005,5,10; 16,5.1,5.1.1,Advocacy actions (#); Letters/petitions submitted (#),,300,,5.1.1.5005
+"SDG 16 - Peace, Justice, and Strong Institutions",16.1 Advocating for Human Rights,5005,10,5; 16,10.3,10.3.1,Advocacy actions (#); Letters/petitions submitted (#),,300,,10.3.1.5005
+"SDG 16 - Peace, Justice, and Strong Institutions",16.1 Advocating for Human Rights,5005,16,5; 10,16.b,16.b.1,Advocacy actions (#); Letters/petitions submitted (#),,300,,16.b.1.5005
+SDG 17 - Partnerships for the Goals,17.1 Building Partnerships for Sustainable Development,17005,17,,17.17,17.17.1,Donations made (#); Sponsorship verified (Y/N),,600,Photo upload; Proof/receipt upload,17.17.1.17005

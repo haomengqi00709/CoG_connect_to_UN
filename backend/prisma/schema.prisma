@@ -1,0 +1,1078 @@
+// Run after prisma db push / migrate deploy:
+//   psql $DATABASE_URL -f prisma/sql/apply.sql
+//
+// prisma/sql/apply.sql includes (in order):
+//   01_indexes.sql      — FTS columns, GIN, partial, covering indexes
+//   02_constraints.sql  — CHECK constraints + validation functions
+//   03_triggers.sql     — updated_at + enforcement triggers
+//   04_views.sql        — vw_sdg_summary, vw_user_leaderboard, challenge + feed views
+//   05_analytics.sql    — mv_cohort_retention, mv_rfm_users
+//   06_seed.sql         — CacheMetadata initial rows
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ─────────────────────────────────────────────────────────────────────
+
+enum UserType {
+  USER
+  EXPERT
+  MODERATOR
+  ANALYST
+  ORGANIZATION
+  RESEARCHER
+  PARTNER
+  ADMIN
+}
+
+enum PostVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum Difficulty {
+  VERY_EASY
+  EASY
+  MEDIUM
+  HARD
+  VERY_HARD
+}
+
+enum AgeGroup {
+  ALL
+  YOUTH
+  ADULT
+  SENIOR
+  FAMILY
+}
+
+enum RepetitionPeriod {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum AuditAction {
+  INSERT
+  UPDATE
+  DELETE
+  SOFT_DELETE
+  VERIFY
+  REJECT
+  FLAG
+  UNFLAG
+  HIDE
+  UNHIDE
+  RESTORE
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  BLOCKCHAIN_PENDING
+  BLOCKCHAIN_CONFIRMED
+  BLOCKCHAIN_TAMPERED
+}
+
+enum ResearchSourceType {
+  EXPERT_UPLOAD
+  AUTO_HARVEST
+}
+
+enum ResearchStatus {
+  PENDING
+  PROCESSING
+  CLASSIFIED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum LessonStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PUBLISHED
+  REJECTED
+}
+
+enum AudienceLevel {
+  GENERAL
+  KIDS
+  TEENS
+  POLICY
+}
+
+enum VerificationType {
+  SELF_REPORT
+  TEXT
+  PHOTO
+  VIDEO
+  CHECKLIST
+  PARTNER_CONFIRM
+  QUIZ
+  EXPERT_REVIEW
+  BLOCKCHAIN
+}
+
+enum ChallengeType {
+  INDIVIDUAL
+  TEAM
+  COMMUNITY
+  POLICY
+  EDUCATIONAL
+  ORGANIZATIONAL
+}
+
+enum ContentSource {
+  AI
+  EDITOR
+}
+
+enum BadgeCategory {
+  ACHIEVEMENT
+  CHALLENGE
+  SOCIAL
+  SDG
+}
+
+// ── Server-driven UI ──────────────────────────────────────────────────────────
+
+model PageLayout {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  structure Json
+  isActive  Boolean  @default(true)
+  version   Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  overrides PageLayoutOverride[]
+
+  @@index([isActive])
+}
+
+// Exactly one of userId or userType must be set (enforced by chk_override_scope in sql_features.sql).
+model PageLayoutOverride {
+  id        String    @id @default(cuid())
+  layoutId  String
+  userId    String?
+  userType  UserType?
+  structure Json?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  layout PageLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  user   User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([layoutId, userId])
+  @@unique([layoutId, userType])
+  @@index([layoutId])
+  @@index([userId])
+  @@index([userType])
+}
+
+model AppConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ── Core ──────────────────────────────────────────────────────────────────────
+
+model User {
+  id                        String    @id @default(cuid())
+  email                     String    @unique
+  username                  String    @unique
+  password                  String?
+  name                      String?
+  avatarUrl                 String?
+  bio                       String?
+  sdgPoints                 Int       @default(0)
+  assignedSdg               Int[]     @default([])
+  isVerified                Boolean   @default(false)
+  verificationCodeHash      String?
+  verificationCodeExpiresAt DateTime?
+  passwordResetToken        String?
+  passwordResetExpiresAt    DateTime?
+  passwordSetupRequired     Boolean   @default(false)
+  googleId                  String?   @unique
+  refreshToken              String?
+  userType                  UserType  @default(USER)
+  failedLoginAttempts       Int       @default(0)
+  lockedUntil               DateTime?
+  lastLoginAt               DateTime?
+  notificationPreferences   Json?
+  deletedAt                 DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  posts               Post[]
+  comments            Comment[]
+  likes               Like[]
+  following           Follow[]              @relation("Following")
+  followers           Follow[]              @relation("Followers")
+  createdChallenges   Challenge[]           @relation("ChallengeCreator")
+  userChallenges      UserChallenge[]
+  verifiedChallenges  UserChallenge[]       @relation("ChallengeVerifier")
+  rejectedChallenges  UserChallenge[]       @relation("ChallengeRejector")
+  layoutOverrides     PageLayoutOverride[]
+  submissions         ExpertSubmission[]    @relation("SubmissionExpert")
+  reviewedSubmissions ExpertSubmission[]    @relation("SubmissionReviewer")
+  sdgSubscriptions    UserSdgSubscription[]
+  uploadedPapers      ResearchPaper[]       @relation("ResearchPaperUploader")
+  userBadges          UserBadge[]
+  streak              UserStreak?
+  notifications          Notification[]        @relation("NotificationRecipient")
+  triggeredNotifications Notification[]        @relation("NotificationActor")
+  pointsTransactions     PointsTransaction[]
+  challengeRatings       ChallengeRating[]
+  challengeBookmarks     ChallengeBookmark[]
+  challengeReports       ChallengeReport[]     @relation("ChallengeReporter")
+  reviewedReports        ChallengeReport[]     @relation("ChallengeReviewer")
+  pushTokens             PushToken[]
+  activities             UserActivity[]
+  completionFeedbacks    ChallengeCompletionFeedback[]
+  postViews              PostView[]
+  milestones             UserMilestone[]
+  sdgCertificates        SDGCertificate[]
+
+  @@index([userType])
+  @@index([sdgPoints])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Following", fields: [followerId], references: [id])
+  following User @relation("Followers", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Post {
+  id              String         @id @default(cuid())
+  userId          String
+  sdgId           String?
+  caption         String
+  visibility      PostVisibility @default(PUBLIC)
+  isChallengePost Boolean        @default(false)
+  challengeId     String?
+  isFlagged       Boolean        @default(false)
+  isHidden        Boolean        @default(false)
+  isEdited        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  // captionTsv: GENERATED tsvector — managed by sql_features.sql §1, omitted here to prevent Prisma ALTER on generated columns
+
+  author    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sdg       SDG?       @relation(fields: [sdgId], references: [id])
+  challenge Challenge? @relation("PostChallenge", fields: [challengeId], references: [id], onDelete: SetNull)
+  postImages PostImage[]
+  likes     Like[]
+  comments  Comment[]
+  views     PostView[]
+
+  @@index([userId])
+  @@index([sdgId])
+  @@index([visibility])
+  @@index([isChallengePost])
+  @@index([challengeId])
+  @@index([createdAt])
+  @@index([isFlagged])
+  @@index([isHidden])
+}
+
+model PostImage {
+  id           String   @id @default(cuid())
+  postId       String
+  key          String
+  url          String?
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  postId    String
+  userId    String
+  parentId  String?
+  content   String
+  isEdited  Boolean   @default(false)
+  isFlagged Boolean   @default(false)
+  isHidden  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  // contentTsv: GENERATED tsvector — managed by sql_features.sql §1, omitted here to prevent Prisma ALTER on generated columns
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentToReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentToReplies")
+
+  @@index([postId])
+  @@index([userId])
+  @@index([parentId])
+  @@index([createdAt])
+  @@index([isFlagged])
+  @@index([isHidden])
+}
+
+// ── SDG Framework ─────────────────────────────────────────────────────────────
+
+model SDG {
+  id          String   @id @default(cuid())
+  sdgNumber   Int      @unique
+  name        String
+  description String
+  color       String
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  targets           Target[]
+  indicators        Indicator[]
+  posts             Post[]
+  challengeMappings ChallengeSdgMapping[]
+  researchPapers    ResearchPaper[]
+  userSubscriptions UserSdgSubscription[]
+  certificates      SDGCertificate[]
+}
+
+model Target {
+  id           String   @id @default(cuid())
+  sdgId        String
+  targetNumber String
+  description  String
+  createdAt    DateTime @default(now())
+
+  sdg               SDG                   @relation(fields: [sdgId], references: [id])
+  indicators        Indicator[]
+  challengeMappings ChallengeSdgMapping[]
+
+  @@unique([sdgId, targetNumber])
+  @@index([sdgId])
+}
+
+model Indicator {
+  id              String   @id @default(cuid())
+  targetId        String
+  sdgId           String
+  indicatorNumber String
+  description     String
+  measurementUnit String?
+  createdAt       DateTime @default(now())
+
+  target            Target                @relation(fields: [targetId], references: [id])
+  sdg               SDG                   @relation(fields: [sdgId], references: [id])
+  challengeMappings ChallengeSdgMapping[]
+
+  @@unique([sdgId, indicatorNumber])
+  @@index([targetId])
+  @@index([sdgId])
+}
+
+// ── Challenges ────────────────────────────────────────────────────────────────
+
+model Challenge {
+  id                    String            @id @default(cuid())
+  challengeNumber       Int               @unique @default(autoincrement())
+  title                 String
+  description           String
+  points                Int               @default(0)
+  deadline              DateTime
+  createdById           String
+  difficulty            Difficulty?
+  estimatedTime         Int?
+  estimatedCost         Decimal?
+  isRepeatable          Boolean           @default(false)
+  repetitionPeriod      RepetitionPeriod  @default(NONE)
+  maxCompletionsPerUser Int?
+  minParticipants       Int?
+  maxParticipants       Int?
+  ageGroup              AgeGroup?         @default(ALL)
+  impactUnit            String?
+  isActive              Boolean           @default(true)
+  startDate             DateTime?
+  featuredUntil         DateTime?
+  imageUrl              String?
+  lessonId              String?
+  researchPaperId       String?
+  steps                 Json?
+  verificationType      VerificationType?
+  challengeType         ChallengeType?    @default(INDIVIDUAL)
+  impactEstimateMin     Decimal?
+  impactEstimateMax     Decimal?
+  createdBySource       ContentSource?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  sponsorId             String?
+
+  createdBy     User                  @relation("ChallengeCreator", fields: [createdById], references: [id])
+  participants  UserChallenge[]
+  sdgMappings   ChallengeSdgMapping[]
+  posts         Post[]                @relation("PostChallenge")
+  lesson        Lesson?               @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+  researchPaper ResearchPaper?        @relation("ChallengeResearch", fields: [researchPaperId], references: [id], onDelete: SetNull)
+  pointsTransactions PointsTransaction[] @relation("PointsChallenge")
+  ratings       ChallengeRating[]     @relation("ChallengeRatings")
+  bookmarks     ChallengeBookmark[]   @relation("ChallengeBookmarks")
+  reports       ChallengeReport[]     @relation("ChallengeReports")
+  feedback      ChallengeCompletionFeedback[] @relation("ChallengeFeedback")
+  sponsor       PartnerOrganization?  @relation("ChallengePartner", fields: [sponsorId], references: [id], onDelete: SetNull)
+
+  @@index([createdById])
+  @@index([difficulty])
+  @@index([isActive])
+  @@index([deadline])
+  @@index([ageGroup])
+  @@index([featuredUntil])
+  @@index([lessonId])
+  @@index([researchPaperId])
+  @@index([sponsorId])
+}
+
+model ChallengeSdgMapping {
+  id            String   @id @default(cuid())
+  challengeId   String
+  sdgId         String
+  targetId      String?
+  indicatorId   String?
+  isPrimary     Boolean  @default(false)
+  challengeCode String
+  createdAt     DateTime @default(now())
+
+  challenge Challenge  @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  sdg       SDG        @relation(fields: [sdgId], references: [id])
+  target    Target?    @relation(fields: [targetId], references: [id])
+  indicator Indicator? @relation(fields: [indicatorId], references: [id])
+
+  @@unique([challengeId, sdgId])
+  @@index([challengeId])
+  @@index([sdgId])
+  @@index([targetId])
+  @@index([indicatorId])
+  @@index([challengeCode])
+}
+
+model UserChallenge {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  joinedAt    DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  quantity          Decimal?
+  unit              String?
+  location          String?
+  latitude          Decimal?
+  longitude         Decimal?
+  impactDescription String?
+  notes             String?
+
+  proofUrl          String?
+  proofFileHash     String?
+  proofHash         String?
+  proofIpfsCid      String?
+  proofFileSize     Int?
+  proofMimeType     String?
+  impactPackageJson Json?
+
+  verificationStatus VerificationStatus @default(PENDING)
+  verifiedBy         String?
+  verifiedAt         DateTime?
+  verificationNotes  String?
+
+  rejectionReason String?
+  rejectedAt      DateTime?
+  rejectedBy      String?
+
+  blockchainTxId        String?
+  blockchainBlock       BigInt?
+  blockchainChainId     Int?
+  blockchainConfirmedAt DateTime?
+  blockchainTokenId     String?
+
+  user           User      @relation(fields: [userId], references: [id])
+  challenge      Challenge @relation(fields: [challengeId], references: [id])
+  verifier       User?     @relation("ChallengeVerifier", fields: [verifiedBy], references: [id])
+  rejectedByUser User?     @relation("ChallengeRejector", fields: [rejectedBy], references: [id])
+  completionFeedback ChallengeCompletionFeedback?
+
+  @@unique([userId, challengeId])
+  @@index([userId])
+  @@index([challengeId])
+  @@index([completed])
+  @@index([completedAt])
+  @@index([location])
+  @@index([verifiedBy])
+  @@index([verificationStatus])
+  @@index([proofHash])
+  @@index([blockchainTxId])
+  @@index([rejectedBy])
+}
+
+// ── Research (GRE / GLG) ──────────────────────────────────────────────────────
+
+model ResearchPaper {
+  id                  String             @id @default(cuid())
+  sourceType          ResearchSourceType
+  title               String
+  authors             String[]           @default([])
+  journal             String?
+  year                Int?
+  doi                 String?            @unique
+  url                 String?
+  abstract            String?
+  fullText            String?
+  pdfKey              String?
+  uploadedByUserId    String?
+  sdgPrimaryId        String?
+  sdgSecondary        Int[]              @default([])
+  topicTags           String[]           @default([])
+  microSummaryGeneral String?
+  microSummaryKids    String?
+  microSummaryPolicy  String?
+  actionability       String?
+  status              ResearchStatus     @default(PENDING)
+  publishedAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  sdgPrimary SDG?               @relation(fields: [sdgPrimaryId], references: [id], onDelete: SetNull)
+  uploadedBy User?              @relation("ResearchPaperUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  lessons    Lesson[]
+  challenges Challenge[]        @relation("ChallengeResearch")
+  submission ExpertSubmission?
+  feedEvents FeedPublishEvent[]
+
+  @@index([sourceType])
+  @@index([status])
+  @@index([sdgPrimaryId])
+  @@index([publishedAt])
+}
+
+model Lesson {
+  id              String        @id @default(cuid())
+  researchPaperId String
+  title           String
+  introParagraph  String?
+  mainSummary     String
+  keyPoints       String[]      @default([])
+  whyItMatters    String?
+  audienceLevel   AudienceLevel @default(GENERAL)
+  createdBySource ContentSource @default(AI)
+  status          LessonStatus  @default(DRAFT)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  researchPaper ResearchPaper @relation(fields: [researchPaperId], references: [id], onDelete: Cascade)
+  challenges    Challenge[]
+
+  @@index([researchPaperId])
+  @@index([status])
+  @@index([audienceLevel])
+}
+
+model ExpertSubmission {
+  id              String           @id @default(cuid())
+  userId          String
+  researchPaperId String           @unique
+  notes           String?
+  status          SubmissionStatus @default(DRAFT)
+  reviewerId      String?
+  reviewNotes     String?
+  submittedAt     DateTime?
+  reviewedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user          User          @relation("SubmissionExpert", fields: [userId], references: [id])
+  researchPaper ResearchPaper @relation(fields: [researchPaperId], references: [id], onDelete: Cascade)
+  reviewer      User?         @relation("SubmissionReviewer", fields: [reviewerId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([reviewerId])
+  @@index([submittedAt])
+}
+
+model FeedPublishEvent {
+  id              String   @id @default(cuid())
+  researchPaperId String
+  sdgIds          Int[]    @default([])
+  publishedBy     String?
+  publishedAt     DateTime @default(now())
+
+  researchPaper ResearchPaper @relation(fields: [researchPaperId], references: [id], onDelete: Cascade)
+
+  @@index([researchPaperId])
+  @@index([publishedAt])
+}
+
+model UserSdgSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  sdgId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sdg  SDG  @relation(fields: [sdgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sdgId])
+  @@index([userId])
+  @@index([sdgId])
+}
+
+// ── Audit & Infrastructure ────────────────────────────────────────────────────
+
+// changedBy is an intentional plain String (no FK) — preserves actor identity after user deletion.
+model AuditLog {
+  id        BigInt      @id @default(autoincrement())
+  tableName String
+  recordId  String
+  action    AuditAction
+  changedBy String?
+  oldData   Json?
+  newData   Json?
+  createdAt DateTime    @default(now())
+
+  @@index([tableName, recordId])
+  @@index([changedBy])
+  @@index([createdAt])
+  @@index([action])
+}
+
+model CacheMetadata {
+  key             String   @id
+  lastRefreshedAt DateTime @default(now())
+  ttlSeconds      Int      @default(300)
+  isEnabled       Boolean  @default(true)
+  updatedAt       DateTime @updatedAt
+
+  @@index([isEnabled])
+}
+
+// Manual schema migration log — used by admin routes to track applied changes.
+model SchemaMigration {
+  version     String   @id
+  description String   @default("")
+  appliedAt   DateTime @default(now())
+}
+
+// ── Badges ────────────────────────────────────────────────────────────────────
+
+model Badge {
+  id                  String        @id @default(cuid())
+  slug                String        @unique
+  name                String
+  description         String
+  imageUrl            String?
+  category            BadgeCategory @default(ACHIEVEMENT)
+  pointsRequired      Int?
+  completionsRequired Int?
+  createdAt           DateTime      @default(now())
+
+  userBadges UserBadge[]
+
+  @@index([category])
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  awardedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId],  references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@index([badgeId])
+  @@index([awardedAt])
+}
+
+// ── Streak ────────────────────────────────────────────────────────────────────
+
+model UserStreak {
+  userId         String    @id
+  currentStreak  Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastActivityAt DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+
+enum NotificationType {
+  LIKE       // someone liked your post
+  COMMENT    // someone commented on your post
+  REPLY      // someone replied to your comment
+  FOLLOW     // someone followed you
+  BADGE      // you earned a badge
+  VERIFIED   // your challenge submission was verified
+  REJECTED   // your challenge submission was rejected
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  userId     String           // recipient
+  actorId    String?          // who triggered (null for system notifications)
+  type       NotificationType
+  entityId   String?          // postId, badgeId, challengeId, userChallengeId
+  entityType String?          // 'post' | 'badge' | 'challenge' | 'userChallenge'
+  message    String
+  read       Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  recipient User  @relation("NotificationRecipient", fields: [userId],   references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor",    fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, read])
+  @@index([userId, createdAt])
+}
+
+
+// ── Points Transactions ───────────────────────────────────────────────────────
+// Append-only log of every sdgPoints change. The trigger in sql/03_triggers.sql
+// inserts here whenever sync_sdg_points fires.
+
+model PointsTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Int                      // positive = earned, negative = deducted
+  reason      String                   // human-readable description
+  challengeId String?                  // source challenge (null for manual awards)
+  createdAt   DateTime @default(now())
+
+  user      User       @relation(fields: [userId],      references: [id], onDelete: Cascade)
+  challenge Challenge? @relation("PointsChallenge",     fields: [challengeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([challengeId])
+}
+
+
+// ── Challenge Ratings ─────────────────────────────────────────────────────────
+// Users rate challenges they have completed (1–5 stars + optional review text).
+
+model ChallengeRating {
+  id          String   @id @default(cuid())
+  userId      String
+  challengeId String
+  rating      Int                      // 1–5
+  review      String?                  // optional free-text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User      @relation(fields: [userId],      references: [id], onDelete: Cascade)
+  challenge Challenge @relation("ChallengeRatings",   fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])      // one rating per user per challenge
+  @@index([challengeId])
+  @@index([userId])
+}
+
+
+// ── Challenge Bookmarks ───────────────────────────────────────────────────────
+// Users save challenges to a "want to do" list.
+
+model ChallengeBookmark {
+  id          String   @id @default(cuid())
+  userId      String
+  challengeId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId],      references: [id], onDelete: Cascade)
+  challenge Challenge @relation("ChallengeBookmarks",  fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
+  @@index([userId])
+  @@index([challengeId])
+}
+
+
+// ── Challenge Reports ─────────────────────────────────────────────────────────
+// Users flag challenges as inappropriate, outdated, or inaccurate.
+
+enum ChallengeReportReason {
+  INAPPROPRIATE
+  OUTDATED
+  INACCURATE
+  DUPLICATE
+  OTHER
+}
+
+enum ChallengeReportStatus {
+  PENDING
+  REVIEWED
+  DISMISSED
+}
+
+model ChallengeReport {
+  id          String                @id @default(cuid())
+  userId      String
+  challengeId String
+  reason      ChallengeReportReason
+  details     String?
+  status      ChallengeReportStatus @default(PENDING)
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime              @default(now())
+
+  user      User      @relation("ChallengeReporter",  fields: [userId],      references: [id], onDelete: Cascade)
+  challenge Challenge @relation("ChallengeReports",   fields: [challengeId], references: [id], onDelete: Cascade)
+  reviewer  User?     @relation("ChallengeReviewer",  fields: [reviewedBy],  references: [id], onDelete: SetNull)
+
+  @@unique([userId, challengeId])   // one report per user per challenge
+  @@index([challengeId])
+  @@index([status])
+}
+
+
+// ── Push Tokens ───────────────────────────────────────────────────────────────
+// Stores FCM / APNs device tokens for push notifications.
+
+enum PushPlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+model PushToken {
+  id        String       @id @default(cuid())
+  userId    String
+  token     String       @unique
+  platform  PushPlatform
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+
+// ── User Activity Event Stream ────────────────────────────────────────────────
+// Append-only log of every meaningful user action.
+// Powers: activity history page, accurate streak calculation, heatmap,
+// re-engagement triggers, and analytics segmentation.
+
+enum ActivityVerb {
+  LOGIN
+  POST_CREATED
+  POST_LIKED
+  POST_COMMENTED
+  CHALLENGE_JOINED
+  CHALLENGE_COMPLETED
+  CHALLENGE_BOOKMARKED
+  BADGE_EARNED
+  USER_FOLLOWED
+  RESEARCH_VIEWED
+  SDG_SUBSCRIBED
+  PROFILE_UPDATED
+}
+
+model UserActivity {
+  id         String       @id @default(cuid())
+  userId     String
+  verb       ActivityVerb
+  objectType String?      // 'post' | 'challenge' | 'badge' | 'user' | 'sdg'
+  objectId   String?      // the entity acted on
+  metadata   Json?        // extra context (e.g. { sdgNumber: 13, points: 300 })
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([verb])
+  @@index([createdAt])
+}
+
+
+// ── Challenge Completion Feedback ─────────────────────────────────────────────
+// Users rate actual vs declared difficulty after completing a challenge.
+// Enables crowdsourced difficulty calibration over time.
+
+enum PerceivedDifficulty {
+  MUCH_EASIER
+  EASIER
+  AS_EXPECTED
+  HARDER
+  MUCH_HARDER
+}
+
+model ChallengeCompletionFeedback {
+  id                  String              @id @default(cuid())
+  userChallengeId     String              @unique  // one feedback per completion
+  userId              String
+  challengeId         String
+  perceivedDifficulty PerceivedDifficulty
+  wouldRecommend      Boolean?
+  comment             String?
+  createdAt           DateTime            @default(now())
+
+  userChallenge UserChallenge @relation(fields: [userChallengeId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId],          references: [id], onDelete: Cascade)
+  challenge     Challenge     @relation("ChallengeFeedback",       fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@index([challengeId])
+  @@index([userId])
+}
+
+
+// ── Post Views ────────────────────────────────────────────────────────────────
+// Tracks post view events for reach analytics.
+// userId is null for unauthenticated visitors.
+
+model PostView {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  post Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([postId, createdAt])
+  @@index([userId])
+}
+
+
+// ── User Milestones ───────────────────────────────────────────────────────────
+// Predefined achievements beyond badges — drives progressive engagement.
+// Uses String (not enum) for extensibility without schema migrations.
+// Example milestones: FIRST_POST, FIRST_CHALLENGE, STREAK_7_DAYS,
+//   COMPLETED_ALL_SDG1, FOLLOWED_10_USERS, etc.
+
+model UserMilestone {
+  id         String   @id @default(cuid())
+  userId     String
+  milestone  String   // identifier string — extensible without schema changes
+  achievedAt DateTime @default(now())
+  metadata   Json?    // optional context (e.g. { sdgNumber: 1 })
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestone])
+  @@index([userId])
+}
+
+
+// ── Content Translations ──────────────────────────────────────────────────────
+// Stores translated text for any entity (challenge, lesson, SDG, etc.).
+// Polymorphic association: entityId + entityType + locale + field is unique.
+// No FK — intentional (mirrors AuditLog pattern for cross-entity targeting).
+
+model ContentTranslation {
+  id         String   @id @default(cuid())
+  entityId   String
+  entityType String   // 'challenge' | 'lesson' | 'sdg' | 'post'
+  locale     String   // BCP 47: 'fr', 'es', 'ar', 'zh', etc.
+  field      String   // 'title' | 'description' | 'caption' | 'name'
+  value      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([entityId, entityType, locale, field])
+  @@index([entityId, entityType])
+  @@index([locale])
+}
+
+
+// ── SDG Certificates ──────────────────────────────────────────────────────────
+// Issued when a user completes all challenges for a given SDG.
+// certificateHash is a verifiable fingerprint (SHA256 of userId+sdgId+issuedAt).
+
+model SDGCertificate {
+  id              String   @id @default(cuid())
+  userId          String
+  sdgId           String
+  issuedAt        DateTime @default(now())
+  certificateHash String   @unique
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sdg  SDG  @relation(fields: [sdgId],  references: [id], onDelete: Cascade)
+
+  @@unique([userId, sdgId])
+  @@index([userId])
+  @@index([sdgId])
+}
+
+
+// ── Partner Organisations ─────────────────────────────────────────────────────
+// Brands, NGOs, or institutions that sponsor challenges.
+// Challenges can optionally reference a sponsor via Challenge.sponsorId.
+
+model PartnerOrganization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  logoUrl     String?
+  website     String?
+  description String?
+  sdgFocus    Int[]    @default([])  // SDG numbers this partner focuses on
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sponsoredChallenges Challenge[] @relation("ChallengePartner")
+
+  @@index([isActive])
+}

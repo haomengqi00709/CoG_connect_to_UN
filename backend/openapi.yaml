@@ -1,0 +1,1380 @@
+openapi: 3.0.3
+info:
+  title: COGS API
+  version: 3.0.0
+  description: |-
+    REST API for the COGS (Community of Guardians) SDG platform.
+
+    **Authentication**: All private endpoints require a Bearer token.
+    Obtain tokens via `POST /api/auth/login` or `POST /api/auth/register`.
+
+    **Response format**: All responses return `{ success: boolean, data?, message?, errors? }`.
+
+    **Field naming**: All request bodies and responses use **camelCase**.
+  contact:
+    name: Nishitha Thatha Anil
+servers:
+  - url: http://localhost:3000
+    description: Local development
+  - url: http://localhost:4010
+    description: Prism mock server
+tags:
+  - name: Auth
+    description: Registration, login, tokens, Google OAuth
+  - name: Users
+    description: User profiles, follow/unfollow, leaderboard
+  - name: Posts
+    description: Social posts with images
+  - name: Social
+    description: Likes and comments
+  - name: UserChallenges
+    description: Challenge participation — join, complete, verify
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: jane@example.com
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          example: jane_doe
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          example: SecurePass1!
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Jane Doe
+      required:
+        - email
+        - username
+        - password
+        - name
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: jane@example.com
+        password:
+          type: string
+          example: SecurePass1!
+      required:
+        - email
+        - password
+    GoogleAuthBody:
+      type: object
+      properties:
+        credential:
+          type: string
+          description: Google ID token from the client SDK
+      required:
+        - credential
+    RefreshBody:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Refresh token returned from login
+      required:
+        - refresh_token
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: eyJhbGc...
+        refresh_token:
+          type: string
+          example: eyJhbGc...
+      required:
+        - access_token
+        - refresh_token
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: cm4abc123
+        email:
+          type: string
+          format: email
+          example: jane@example.com
+        username:
+          type: string
+          example: jane_doe
+        name:
+          type: string
+          nullable: true
+          example: Jane Doe
+        avatarUrl:
+          type: string
+          nullable: true
+          example: https://example.com/avatar.jpg
+        bio:
+          type: string
+          nullable: true
+          example: SDG advocate and developer
+        sdgPoints:
+          type: integer
+          example: 1250
+        assignedSdg:
+          type: array
+          items:
+            type: integer
+          example:
+            - 13
+            - 7
+            - 6
+        isVerified:
+          type: boolean
+          example: true
+        userType:
+          type: string
+          enum:
+            - USER
+            - EXPERT
+            - MODERATOR
+            - ANALYST
+            - ORGANIZATION
+            - RESEARCHER
+            - PARTNER
+            - ADMIN
+        passwordSetupRequired:
+          type: boolean
+        googleId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - username
+        - name
+        - avatarUrl
+        - bio
+        - sdgPoints
+        - assignedSdg
+        - isVerified
+        - userType
+        - passwordSetupRequired
+        - googleId
+        - createdAt
+        - updatedAt
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Jane Doe
+        avatarUrl:
+          type: string
+          nullable: true
+          format: uri
+          example: https://example.com/pic.jpg
+        bio:
+          type: string
+          nullable: true
+          maxLength: 500
+          example: Passionate about SDG 13
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+    Post:
+      type: object
+      properties:
+        id:
+          type: string
+          example: cm4post456
+        userId:
+          type: string
+        caption:
+          type: string
+          example: Just completed my solar energy challenge!
+        visibility:
+          type: string
+          enum:
+            - PUBLIC
+            - PRIVATE
+        isChallengePost:
+          type: boolean
+        challengeId:
+          type: string
+          nullable: true
+        sdgId:
+          type: string
+          nullable: true
+        isFlagged:
+          type: boolean
+        isHidden:
+          type: boolean
+        isEdited:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - caption
+        - visibility
+        - isChallengePost
+        - challengeId
+        - sdgId
+        - isFlagged
+        - isHidden
+        - isEdited
+        - createdAt
+        - updatedAt
+    CreatePostBody:
+      type: object
+      properties:
+        caption:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Planted 10 trees this weekend!
+        visibility:
+          type: string
+          enum:
+            - PUBLIC
+            - PRIVATE
+          default: PUBLIC
+        sdgId:
+          type: string
+          nullable: true
+          example: cm4sdg015
+        isChallengePost:
+          type: boolean
+          default: false
+        challengeId:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+                example: uploads/photo.jpg
+              url:
+                type: string
+                nullable: true
+                format: uri
+            required:
+              - key
+      required:
+        - caption
+    UpdatePostBody:
+      type: object
+      properties:
+        caption:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sdgId:
+          type: string
+          nullable: true
+        visibility:
+          type: string
+          enum:
+            - PUBLIC
+            - PRIVATE
+    LikeBody:
+      type: object
+      properties:
+        postId:
+          type: string
+          example: cm4post456
+      required:
+        - postId
+    CreateCommentBody:
+      type: object
+      properties:
+        postId:
+          type: string
+          example: cm4post456
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Great work! Every action counts.
+        parentId:
+          type: string
+          nullable: true
+          description: Set to reply to another comment
+      required:
+        - postId
+        - content
+    JoinChallengeBody:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          example: cm4chal789
+      required:
+        - challengeId
+    CompleteChallengeBody:
+      type: object
+      properties:
+        quantity:
+          type: number
+          minimum: 0
+          example: 10.5
+        unit:
+          type: string
+          nullable: true
+          example: kg CO₂ saved
+        location:
+          type: string
+          nullable: true
+          example: Vancouver, BC, Canada
+        latitude:
+          type: number
+          nullable: true
+          minimum: -90
+          maximum: 90
+          example: 49.2827
+        longitude:
+          type: number
+          nullable: true
+          minimum: -180
+          maximum: 180
+          example: -123.1207
+        impactDescription:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        proofUrl:
+          type: string
+          nullable: true
+          format: uri
+        proofFileHash:
+          type: string
+          nullable: true
+          minLength: 64
+          maxLength: 64
+        proofHash:
+          type: string
+          nullable: true
+          minLength: 64
+          maxLength: 64
+        proofIpfsCid:
+          type: string
+          nullable: true
+        proofFileSize:
+          type: integer
+          nullable: true
+          minimum: 0
+        proofMimeType:
+          type: string
+          nullable: true
+          example: image/jpeg
+      required:
+        - quantity
+    VerifyChallengeBody:
+      type: object
+      properties:
+        verificationNotes:
+          type: string
+          nullable: true
+    RejectChallengeBody:
+      type: object
+      properties:
+        rejectionReason:
+          type: string
+          minLength: 1
+          example: Proof photo does not match the claimed action.
+      required:
+        - rejectionReason
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+            required:
+              - field
+              - message
+      required:
+        - success
+        - message
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        message:
+          type: string
+        data:
+          nullable: true
+      required:
+        - success
+  parameters: {}
+paths:
+  /api/auth/register:
+    post:
+      tags: &a1
+        - Auth
+      summary: Register a new user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered — returns user + access/refresh tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                    required:
+                      - user
+                      - access_token
+                      - refresh_token
+                required:
+                  - success
+                  - data
+        "400":
+          description: Validation error or duplicate email/username
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/login:
+    post:
+      tags: *a1
+      summary: Log in with email + password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful — returns user + tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                    required:
+                      - user
+                      - access_token
+                      - refresh_token
+                required:
+                  - success
+                  - data
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/google:
+    post:
+      tags: *a1
+      summary: Authenticate with Google ID token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthBody"
+      responses:
+        "200":
+          description: Authenticated — returns user + tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                    required:
+                      - user
+                      - access_token
+                      - refresh_token
+                required:
+                  - success
+                  - data
+        "401":
+          description: Invalid Google credential
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/refresh:
+    post:
+      tags: *a1
+      summary: Rotate refresh token and issue a new access token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshBody"
+      responses:
+        "200":
+          description: New tokens issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/TokenResponse"
+                required:
+                  - success
+                  - data
+        "401":
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/verify:
+    post:
+      tags: *a1
+      summary: Verify a Bearer token and return the current user
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Token valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/User"
+                    required:
+                      - user
+                required:
+                  - success
+                  - data
+        "401":
+          description: Invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/auth/logout:
+    post:
+      tags: *a1
+      summary: Revoke the current refresh token
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Logged out successfully
+        "401":
+          description: Not authenticated
+  /api/users:
+    get:
+      tags: &a2
+        - Users
+      summary: List users with optional filters
+      parameters:
+        - in: query
+          name: userType
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+                required:
+                  - success
+                  - data
+  /api/users/{id}:
+    get:
+      tags: *a2
+      summary: Get user by ID
+      parameters:
+        - &a3
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/User"
+                required:
+                  - success
+                  - data
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: *a2
+      summary: Update own profile (name, avatarUrl, bio, password)
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/User"
+                required:
+                  - success
+                  - data
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Can only update own profile
+  /api/users/{id}/profile:
+    get:
+      tags: *a2
+      summary: Get user profile with leaderboard stats
+      parameters:
+        - *a3
+      responses:
+        "200":
+          description: Profile with stats
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/users/{id}/follow:
+    post:
+      tags: *a2
+      summary: Follow a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a3
+      responses:
+        "200":
+          description: Followed
+        "401":
+          description: Not authenticated
+  /api/users/{id}/unfollow:
+    post:
+      tags: *a2
+      summary: Unfollow a user
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a3
+      responses:
+        "200":
+          description: Unfollowed
+  /api/users/{id}/followers:
+    get:
+      tags: *a2
+      summary: Get followers of a user
+      parameters:
+        - *a3
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Follower list
+  /api/users/{id}/following:
+    get:
+      tags: *a2
+      summary: Get users that this user is following
+      parameters:
+        - *a3
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Following list
+  /api/posts:
+    get:
+      tags: &a4
+        - Posts
+      summary: Get public posts feed
+      parameters:
+        - in: query
+          name: userId
+          schema:
+            type: string
+        - in: query
+          name: sdgId
+          schema:
+            type: string
+        - in: query
+          name: visibility
+          schema:
+            type: string
+            enum:
+              - PUBLIC
+              - PRIVATE
+            default: PUBLIC
+        - &a6
+          in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - &a7
+          in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Post list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Post"
+                required:
+                  - success
+                  - data
+    post:
+      tags: *a4
+      summary: Create a new post (with optional images)
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePostBody"
+      responses:
+        "201":
+          description: Post created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/Post"
+                required:
+                  - success
+                  - data
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/posts/{id}:
+    get:
+      tags: *a4
+      summary: Get post by ID with like/comment counts and images
+      parameters:
+        - &a5
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Post found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/Post"
+                required:
+                  - success
+                  - data
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: *a4
+      summary: Update post caption, SDG or visibility
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a5
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePostBody"
+      responses:
+        "200":
+          description: Post updated
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+    delete:
+      tags: *a4
+      summary: Delete a post
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a5
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
+  /api/posts/user/{userId}:
+    get:
+      tags: *a4
+      summary: Get posts by a specific user
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - *a6
+        - *a7
+      responses:
+        "200":
+          description: Post list
+  /api/social/likes:
+    post:
+      tags: &a8
+        - Social
+      summary: Like a post
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LikeBody"
+      responses:
+        "201":
+          description: Post liked
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: *a8
+      summary: Unlike a post
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LikeBody"
+      responses:
+        "200":
+          description: Post unliked
+  /api/social/posts/{postId}/likes:
+    get:
+      tags: *a8
+      summary: Get users who liked a post
+      parameters:
+        - &a9
+          in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+        - &a10
+          in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - &a11
+          in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Like list
+  /api/social/posts/{postId}/likes/count:
+    get:
+      tags: *a8
+      summary: Get like count for a post
+      parameters:
+        - *a9
+      responses:
+        "200":
+          description: Like count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                    required:
+                      - count
+                required:
+                  - success
+                  - data
+  /api/social/comments:
+    post:
+      tags: *a8
+      summary: Create a comment (supports threaded replies via parentId)
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentBody"
+      responses:
+        "201":
+          description: Comment created
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/social/posts/{postId}/comments:
+    get:
+      tags: *a8
+      summary: Get top-level comments on a post (excludes replies)
+      parameters:
+        - *a9
+        - *a10
+        - *a11
+      responses:
+        "200":
+          description: Comment list with reply counts
+  /api/social/comments/{id}:
+    get:
+      tags: *a8
+      summary: Get a single comment
+      parameters:
+        - &a12
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Comment found
+        "404":
+          description: Not found
+    put:
+      tags: *a8
+      summary: Edit a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a12
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+                - content
+      responses:
+        "200":
+          description: Comment updated
+        "404":
+          description: Not found
+    delete:
+      tags: *a8
+      summary: Soft-delete a comment
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a12
+      responses:
+        "200":
+          description: Comment deleted
+  /api/social/comments/{parentId}/replies:
+    get:
+      tags: *a8
+      summary: Get replies to a comment
+      parameters:
+        - in: path
+          name: parentId
+          required: true
+          schema:
+            type: string
+        - *a10
+        - *a11
+      responses:
+        "200":
+          description: Reply list
+  /api/user-challenges:
+    get:
+      tags: &a13
+        - UserChallenges
+      summary: List user challenge participations with filters
+      parameters:
+        - in: query
+          name: userId
+          schema:
+            type: string
+        - in: query
+          name: challengeId
+          schema:
+            type: string
+        - in: query
+          name: completed
+          schema:
+            type: boolean
+        - in: query
+          name: verificationStatus
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: UserChallenge list
+  /api/user-challenges/join:
+    post:
+      tags: *a13
+      summary: Join a challenge
+      security:
+        - BearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinChallengeBody"
+      responses:
+        "201":
+          description: Challenge joined
+        "400":
+          description: Already joined or validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/user-challenges/{id}:
+    get:
+      tags: *a13
+      summary: Get a user challenge by ID
+      parameters:
+        - &a14
+          in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: UserChallenge found
+        "404":
+          description: Not found
+    put:
+      tags: *a13
+      summary: Update editable fields on a user challenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a14
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quantity:
+                  type: number
+                  minimum: 0
+                unit:
+                  type: string
+                  nullable: true
+                location:
+                  type: string
+                  nullable: true
+                latitude:
+                  type: number
+                  nullable: true
+                longitude:
+                  type: number
+                  nullable: true
+                impactDescription:
+                  type: string
+                  nullable: true
+                notes:
+                  type: string
+                  nullable: true
+                proofUrl:
+                  type: string
+                  nullable: true
+                  format: uri
+      responses:
+        "200":
+          description: Updated
+    delete:
+      tags: *a13
+      summary: Delete a user challenge
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a14
+      responses:
+        "200":
+          description: Deleted
+  /api/user-challenges/{id}/complete:
+    post:
+      tags: *a13
+      summary: Submit a challenge completion with proof and impact data
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a14
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteChallengeBody"
+      responses:
+        "200":
+          description: Challenge completed
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/user-challenges/{id}/verify:
+    post:
+      tags: *a13
+      summary: Verify a completed challenge (EXPERT / ADMIN only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a14
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyChallengeBody"
+      responses:
+        "200":
+          description: Challenge verified
+  /api/user-challenges/{id}/reject:
+    post:
+      tags: *a13
+      summary: Reject a completed challenge (EXPERT / ADMIN only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - *a14
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectChallengeBody"
+      responses:
+        "200":
+          description: Challenge rejected
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"

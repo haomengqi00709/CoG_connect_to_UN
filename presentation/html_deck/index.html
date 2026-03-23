@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDG Impact Dashboard | Project Completion</title>
+    
+    <!-- Reveal.js CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/theme/dracula.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .reveal h1, .reveal h2, .reveal h3 { text-transform: none; }
+        .reveal .slides section { text-align: left; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+        
+        /* Mermaid sizing fixes */
+        .mermaid { 
+            background: transparent; 
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+        
+        /* Constrain SVG height to prevent cutoff */
+        .mermaid svg { 
+            max-height: 60vh !important; 
+            max-width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Image sizing for static SVG */
+        .schema-image {
+            max-height: 65vh;
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .nodeLabel { color: #333 !important; }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- SLIDE 1: TITLE -->
+            <section class="text-center" data-background-gradient="linear-gradient(to bottom right, #111827, #1e3a8a)">
+                <div class="flex flex-col items-center justify-center h-full">
+                    <div class="mb-4 text-6xl">🌍</div>
+                    <h1 class="text-5xl font-bold mb-2">SDG Impact Dashboard</h1>
+                    <h3 class="text-2xl text-blue-300">Data-Driven Sustainability Analytics</h3>
+                    <div class="mt-12 text-sm text-gray-400">
+                        <p>Designed & Developed by</p>
+                        <p class="font-bold text-white">Nishitha Thatha Anil</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 2: MISSION -->
+            <section>
+                <h2 class="text-3xl font-bold border-b border-gray-600 pb-4 mb-8">The Mission</h2>
+                <div class="grid grid-cols-2 gap-8">
+                    <div class="glass-panel p-6">
+                        <div class="text-green-400 text-4xl mb-4"><i class="fas fa-bullseye"></i></div>
+                        <h3 class="text-xl font-bold mb-2">The Goal</h3>
+                        <p class="text-sm">To track, gamify, and visualize user contributions toward the 17 UN Sustainable Development Goals in real-time.</p>
+                    </div>
+                    <div class="glass-panel p-6">
+                        <div class="text-blue-400 text-4xl mb-4"><i class="fas fa-chart-line"></i></div>
+                        <h3 class="text-xl font-bold mb-2">The Solution</h3>
+                        <p class="text-sm">A full-stack analytics platform that turns individual actions (challenges) into measurable global impact metrics.</p>
+                    </div>
+                </div>
+                <div class="mt-8 text-center fragment">
+                    <span class="bg-blue-900 text-blue-200 px-4 py-2 rounded-full text-sm">
+                        Total Records: 1,323+
+                    </span>
+                    <span class="bg-green-900 text-green-200 px-4 py-2 rounded-full text-sm ml-4">
+                        SQL Views: 155+
+                    </span>
+                </div>
+            </section>
+
+            <!-- SLIDE 3: TECH STACK -->
+            <section>
+                <h2 class="text-3xl font-bold mb-8">Technology Stack</h2>
+                <div class="grid grid-cols-4 gap-4">
+                    <div class="glass-panel p-4 text-center">
+                        <i class="fab fa-react text-4xl text-cyan-400 mb-2"></i>
+                        <h4 class="font-bold">React 19</h4>
+                        <ul class="text-xs text-left mt-2 space-y-1 text-gray-300">
+                            <li>• Tailwind CSS</li>
+                            <li>• Chart.js</li>
+                            <li>• Force Graph</li>
+                        </ul>
+                    </div>
+                    <div class="glass-panel p-4 text-center">
+                        <i class="fab fa-node text-4xl text-green-500 mb-2"></i>
+                        <h4 class="font-bold">Node.js</h4>
+                        <ul class="text-xs text-left mt-2 space-y-1 text-gray-300">
+                            <li>• Express 5</li>
+                            <li>• JWT Auth</li>
+                            <li>• PM2 Process</li>
+                        </ul>
+                    </div>
+                    <div class="glass-panel p-4 text-center">
+                        <i class="fas fa-database text-4xl text-blue-500 mb-2"></i>
+                        <h4 class="font-bold">PostgreSQL</h4>
+                        <ul class="text-xs text-left mt-2 space-y-1 text-gray-300">
+                            <li>• AWS RDS</li>
+                            <li>• Complex Views</li>
+                            <li>• JSONB support</li>
+                        </ul>
+                    </div>
+                    <div class="glass-panel p-4 text-center">
+                        <i class="fab fa-aws text-4xl text-orange-500 mb-2"></i>
+                        <h4 class="font-bold">AWS</h4>
+                        <ul class="text-xs text-left mt-2 space-y-1 text-gray-300">
+                            <li>• EC2 Ubuntu</li>
+                            <li>• Nginx Proxy</li>
+                            <li>• S3 Storage</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 4: ARCHITECTURE DIAGRAM -->
+            <section>
+                <h2 class="text-2xl font-bold mb-4">System Architecture</h2>
+                <div class="flex justify-center w-full">
+                    <div class="mermaid">
+                    graph TD
+                        subgraph Client_Side [Client Layer]
+                            Browser[Web Browser]
+                            React[React 19 SPA]
+                        end
+
+                        subgraph AWS_Cloud [AWS VPC ca-central-1]
+                            
+                            subgraph Public_Subnet [Public Subnet]
+                                Nginx[Nginx Reverse Proxy :80]
+                            end
+                            
+                            subgraph Private_Subnet [Private Subnet]
+                                NodeApp[Node.js API :3000]
+                                PM2[PM2 Process Manager]
+                            end
+                            
+                            subgraph Data_Layer [Data Persistence]
+                                RDS[(PostgreSQL 14 RDS)]
+                                S3[S3 Bucket - Proofs]
+                            end
+                        end
+
+                        Browser -- HTTPS --> Nginx
+                        Nginx -- Proxy /api --> NodeApp
+                        NodeApp -- Manage Process --> PM2
+                        NodeApp -- SQL Queries --> RDS
+                        NodeApp -- Upload/Get --> S3
+                        
+                        style Client_Side fill:#1f2937,stroke:#fff,color:#fff
+                        style AWS_Cloud fill:#fff,stroke:#f97316,stroke-width:2px,color:#000
+                        style Nginx fill:#f97316,stroke:#fff,color:#000
+                        style NodeApp fill:#22c55e,stroke:#fff,color:#000
+                        style RDS fill:#3b82f6,stroke:#fff,color:#fff
+                        style S3 fill:#ef4444,stroke:#fff,color:#fff
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 5: DATABASE SCHEMA -->
+            <section>
+                <h2 class="text-2xl font-bold mb-2">Schema Design</h2>
+                <p class="text-sm text-gray-400 mb-6">15 Core Tables supporting relational integrity</p>
+                <div class="flex justify-center w-full">
+                    <img src="SDG-Dashboard.svg" alt="SDG Dashboard Schema" class="schema-image">
+                </div>
+            </section>
+
+            <!-- SLIDE 6: ANALYTICS DEEP DIVE -->
+            <section>
+                <h2 class="text-3xl font-bold mb-6">Analytics Engine</h2>
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl text-blue-400 mb-2">SQL View Strategy</h3>
+                        <p class="text-sm mb-4">Instead of complex application logic, we use database views to pre-calculate heavy metrics.</p>
+                        <ul class="text-sm space-y-2">
+                            <li class="fragment">✅ <strong>vw_user_activity_score</strong>: Weighted scoring (40% challenge, 30% social).</li>
+                            <li class="fragment">✅ <strong>vw_sdg_progress</strong>: Real-time aggregation of 17 goals.</li>
+                            <li class="fragment">✅ <strong>vw_churn_risk</strong>: Predictive flag for at-risk users.</li>
+                        </ul>
+                    </div>
+                    <div class="glass-panel p-4 font-mono text-xs bg-gray-900 overflow-hidden">
+                        <div class="text-green-400">-- Example: User Activity View</div>
+                        <div class="text-purple-400">CREATE VIEW</div> vw_user_activity_score <div class="text-purple-400">AS</div>
+                        <div class="text-purple-400">SELECT</div>
+                          u.id,
+                          (COUNT(uc.id) * 10) * 0.4 <div class="text-gray-500">-- Challenge Score</div>
+                          + (COUNT(p.id) * 5) * 0.3 <div class="text-gray-500">-- Social Score</div>
+                          <div class="text-purple-400">AS</div> total_score
+                        <div class="text-purple-400">FROM</div> users u...
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 7: ADMIN ANALYTICS -->
+            <section>
+                <h2 class="text-3xl font-bold mb-4">🛡️ Admin Intelligence</h2>
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="glass-panel p-4 border-l-4 border-red-500">
+                        <h4 class="font-bold text-lg mb-2">Churn Prediction</h4>
+                        <p class="text-xs text-gray-300">Identifies users with declining activity (last 30 vs 90 days). Flags "At Risk" users for re-engagement campaigns.</p>
+                        <div class="mt-2 text-red-400 text-xs font-mono">View: vw_user_churn_prediction</div>
+                    </div>
+                    <div class="glass-panel p-4 border-l-4 border-yellow-500">
+                        <h4 class="font-bold text-lg mb-2">Verification Queue</h4>
+                        <p class="text-xs text-gray-300">Scores submission "readiness" (0-100) based on proof quality and geolocation to prioritize expert review.</p>
+                        <div class="mt-2 text-yellow-400 text-xs font-mono">View: vw_pending_verifications</div>
+                    </div>
+                    <div class="glass-panel p-4 border-l-4 border-green-500">
+                        <h4 class="font-bold text-lg mb-2">Cohort Analysis</h4>
+                        <p class="text-xs text-gray-300">Tracks long-term retention rates (LTV) by signup month to measure marketing quality.</p>
+                        <div class="mt-2 text-green-400 text-xs font-mono">View: vw_signup_cohorts</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 8: END TO END FLOW -->
+            <section>
+                <h2 class="text-2xl font-bold mb-8">End-to-End Data Journey</h2>
+                <div class="flex items-center justify-between text-center text-sm">
+                    <div class="flex-1 fragment">
+                        <div class="text-4xl mb-2">👤</div>
+                        <div class="font-bold">User Action</div>
+                        <div class="text-gray-400">Completes Challenge<br>Uploads Photo</div>
+                    </div>
+                    <div class="text-2xl text-gray-600">→</div>
+                    <div class="flex-1 fragment">
+                        <div class="text-4xl mb-2">⚙️</div>
+                        <div class="font-bold">API Layer</div>
+                        <div class="text-gray-400">Verifies Token<br>Uploads to S3</div>
+                    </div>
+                    <div class="text-2xl text-gray-600">→</div>
+                    <div class="flex-1 fragment">
+                        <div class="text-4xl mb-2">💾</div>
+                        <div class="font-bold">Database</div>
+                        <div class="text-gray-400">Stores Record<br>Triggers Views</div>
+                    </div>
+                    <div class="text-2xl text-gray-600">→</div>
+                    <div class="flex-1 fragment">
+                        <div class="text-4xl mb-2">📊</div>
+                        <div class="font-bold">Dashboard</div>
+                        <div class="text-gray-400">Updates Leaderboard<br>& Impact Score</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 9: ROADMAP -->
+            <section>
+                <h2 class="text-3xl font-bold mb-6">Future Roadmap: Blockchain</h2>
+                <div class="flex justify-center w-full">
+                    <div class="mermaid">
+                    sequenceDiagram
+                        participant U as User
+                        participant S as Server
+                        participant C as Contract (Polygon)
+                        
+                        U->>S: Submit Proof
+                        S->>S: Hash Data (SHA-256)
+                        S->>C: Mint Proof Token
+                        C-->>S: Transaction Hash
+                        S-->>U: Verified on Blockchain
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLIDE 10: THANK YOU -->
+            <section class="text-center" data-background-gradient="linear-gradient(to top left, #111827, #3730a3)">
+                <h2 class="text-4xl font-bold mb-4">Thank You</h2>
+                <p class="text-xl mb-8">The SDG Dashboard turns individual actions into<br>measurable global impact.</p>
+                
+                <div class="grid grid-cols-3 gap-4 max-w-2xl mx-auto mt-12">
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-white">17</div>
+                        <div class="text-xs text-gray-400">Goals Tracked</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-white">100%</div>
+                        <div class="text-xs text-gray-400">Open Source</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-bold text-white">Scale</div>
+                        <div class="text-xs text-gray-400">AWS Ready</div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reveal.min.js"></script>
+    <script>
+        Reveal.initialize({
+            controls: true,
+            progress: true,
+            center: true,
+            hash: true,
+            transition: 'slide'
+        });
+        
+        // Manual Mermaid Init
+        document.addEventListener('DOMContentLoaded', function() {
+            mermaid.initialize({
+                startOnLoad: true,
+                theme: 'dark',
+                securityLevel: 'loose',
+                flowchart: { 
+                    useMaxWidth: true, 
+                    htmlLabels: true 
+                }
+            });
+        });
+    </script>
+</body>
+</html>

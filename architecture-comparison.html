@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Dashboard — Architecture Comparison</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222537;
+      --border: #2e3250;
+      --text: #e2e4f0;
+      --muted: #7b80a0;
+      --old-accent: #e05c5c;
+      --old-dim: #3a1e1e;
+      --new-accent: #4ade80;
+      --new-dim: #1a3028;
+      --blue: #60a5fa;
+      --blue-dim: #1e2d4a;
+      --orange: #fb923c;
+      --orange-dim: #2e1f0e;
+      --purple: #c084fc;
+      --purple-dim: #251a35;
+      --yellow: #fbbf24;
+      --yellow-dim: #2e2200;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12152a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 40px 24px;
+    }
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 15px;
+    }
+    .badge-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .badge-old  { background: var(--old-dim);  color: var(--old-accent); border: 1px solid #5a2a2a; }
+    .badge-new  { background: var(--new-dim);  color: var(--new-accent); border: 1px solid #2a5a3a; }
+    .badge-info { background: var(--blue-dim); color: var(--blue);       border: 1px solid #1e3a6a; }
+
+    /* ── Layout ── */
+    .page { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Two-column compare grid ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 900px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+
+    .arch-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .arch-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .arch-panel-header.old { background: #1f1515; border-bottom-color: #3a2020; }
+    .arch-panel-header.new { background: #141f18; border-bottom-color: #203028; }
+    .arch-panel-header h2 { font-size: 16px; font-weight: 700; }
+    .arch-panel-header.old h2 { color: var(--old-accent); }
+    .arch-panel-header.new h2 { color: var(--new-accent); }
+    .arch-panel-header .subtitle { font-size: 12px; color: var(--muted); }
+    .panel-icon { font-size: 20px; }
+
+    .arch-body { padding: 20px; }
+
+    /* ── Diagram boxes ── */
+    .diagram { display: flex; flex-direction: column; gap: 6px; }
+    .d-layer {
+      border-radius: 8px;
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      position: relative;
+    }
+    .d-layer-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .d-layer-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .d-arrow {
+      text-align: center;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      margin: 2px 0;
+    }
+
+    /* Layer colours */
+    .l-user    { background: #1c2040; border-color: #2e3a6e; }
+    .l-user    .d-layer-title { color: var(--blue); }
+    .l-cdn     { background: #1f1f10; border-color: #3a3a18; }
+    .l-cdn     .d-layer-title { color: var(--yellow); }
+    .l-nginx   { background: #1e1a10; border-color: #3a3010; }
+    .l-nginx   .d-layer-title { color: var(--orange); }
+    .l-alb     { background: #1e1a10; border-color: #3a3010; }
+    .l-alb     .d-layer-title { color: var(--orange); }
+    .l-s3      { background: #1e1f10; border-color: #343818; }
+    .l-s3      .d-layer-title { color: var(--yellow); }
+    .l-app     { background: #141f14; border-color: #243824; }
+    .l-app     .d-layer-title { color: var(--new-accent); }
+    .l-app-old { background: #1a1410; border-color: #382818; }
+    .l-app-old .d-layer-title { color: var(--orange); }
+    .l-db      { background: #161426; border-color: #2a2450; }
+    .l-db      .d-layer-title { color: var(--purple); }
+    .l-redis   { background: #201414; border-color: #3c2020; }
+    .l-redis   .d-layer-title { color: var(--old-accent); }
+    .l-obs     { background: #1a1430; border-color: #302460; }
+    .l-obs     .d-layer-title { color: var(--purple); }
+    .l-ci      { background: #121e20; border-color: #1e3840; }
+    .l-ci      .d-layer-title { color: var(--blue); }
+    .l-sec     { background: #201a10; border-color: #403010; }
+    .l-sec     .d-layer-title { color: var(--yellow); }
+
+    .row-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .tag-new { background: var(--new-dim); color: var(--new-accent); }
+    .tag-warn { background: var(--old-dim); color: var(--old-accent); }
+    .tag-info { background: var(--blue-dim); color: var(--blue); }
+
+    /* ── Issues table ── */
+    .issues-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 1100px) { .issues-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px)  { .issues-grid { grid-template-columns: 1fr; } }
+
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .issue-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+    .ic-frontend { background: #151d2e; color: var(--blue); }
+    .ic-backend  { background: #1e1810; color: var(--orange); }
+    .ic-database { background: #161426; color: var(--purple); }
+    .ic-infra    { background: #121e14; color: var(--new-accent); }
+    .ic-security { background: #201414; color: var(--old-accent); }
+    .ic-observ   { background: #1a1430; color: var(--purple); }
+
+    .issue-list { padding: 12px 0; }
+    .issue-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 16px;
+      border-bottom: 1px solid #1e2138;
+    }
+    .issue-item:last-child { border-bottom: none; }
+    .sev {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 1px;
+    }
+    .sev-critical { background: #3a0a0a; color: #ff6b6b; border: 1px solid #5a1a1a; }
+    .sev-high     { background: #2e1a0a; color: var(--orange); border: 1px solid #4a2a0a; }
+    .sev-medium   { background: #1e2210; color: var(--yellow); border: 1px solid #3a3818; }
+    .sev-low      { background: #121e14; color: #6ee7b7; border: 1px solid #1e3828; }
+    .issue-text { font-size: 12px; line-height: 1.4; }
+    .issue-fix { font-size: 11px; color: var(--new-accent); margin-top: 3px; }
+
+    /* ── Comparison summary table ── */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 32px;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .summary-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table td {
+      padding: 11px 16px;
+      border-bottom: 1px solid #1e2138;
+      font-size: 13px;
+      vertical-align: top;
+    }
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table tr:hover td { background: #1e2138; }
+    .td-old { color: var(--old-accent); }
+    .td-new { color: var(--new-accent); }
+    .td-cat { color: var(--muted); font-weight: 600; font-size: 12px; }
+
+    /* ── Datadog section ── */
+    .dd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    @media (max-width: 900px)  { .dd-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px)  { .dd-grid { grid-template-columns: 1fr; } }
+
+    .dd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .dd-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--purple);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dd-item {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 4px 0;
+      border-bottom: 1px solid #1e2138;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dd-item:last-child { border-bottom: none; }
+    .dd-item::before { content: '›'; color: var(--purple); font-weight: 700; }
+
+    /* ── Priority checklist ── */
+    .priority-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+    .priority-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .p-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .p1 .p-num { background: #3a0a0a; color: #ff6b6b; }
+    .p2 .p-num { background: #2e1a0a; color: var(--orange); }
+    .p3 .p-num { background: #1e2210; color: var(--yellow); }
+    .p4 .p-num { background: #121e14; color: var(--new-accent); }
+    .p5 .p-num { background: var(--blue-dim); color: var(--blue); }
+    .p-body h4 { font-size: 14px; font-weight: 700; color: var(--text); }
+    .p-body p  { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>SDG Impact Dashboard — Cloud Architecture Comparison</h1>
+  <p>Current vs. Recommended Architecture · Full-stack review: Frontend · Backend · Database · Infrastructure</p>
+  <div class="badge-row">
+    <span class="badge badge-old">Current: EC2 + PM2</span>
+    <span class="badge badge-new">Recommended: ECS + CloudFront + Datadog</span>
+    <span class="badge badge-info">AWS ca-central-1</span>
+    <span class="badge badge-info">React 19 · Node.js 22 · PostgreSQL 14+</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ── Architecture Diagrams ── -->
+  <div class="section-title">Architecture Diagrams</div>
+  <div class="compare-grid">
+
+    <!-- OLD -->
+    <div class="arch-panel">
+      <div class="arch-panel-header old">
+        <span class="panel-icon">⚠️</span>
+        <div>
+          <h2>Current Architecture</h2>
+          <div class="subtitle">Single EC2 · PM2 · No CDN · No observability</div>
+        </div>
+      </div>
+      <div class="arch-body">
+        <div class="diagram">
+          <div class="d-layer l-user">
+            <div class="d-layer-title">Users / Browsers</div>
+            <div class="d-layer-sub">HTTP :80 · No HTTPS enforced</div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="d-layer l-nginx">
+            <div class="d-layer-title">Nginx :80 <span class="tag tag-warn">on EC2</span></div>
+            <div class="d-layer-sub">/ → React static files (served from disk)<br>/api/* → proxy to Node.js :3000</div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="d-layer l-app-old">
+            <div class="d-layer-title">Node.js 22 + Express <span class="tag tag-warn">PM2</span></div>
+            <div class="d-layer-sub">Single instance · :3000<br>JWT auth · In-memory rate limiter<br>Console.log only · No health endpoint<br>65KB server.js monolith</div>
+          </div>
+          <div class="d-arrow">↓ pg Pool (10 conns, private VPC)</div>
+          <div class="d-layer l-db">
+            <div class="d-layer-title">AWS RDS PostgreSQL 14+</div>
+            <div class="d-layer-sub">Single instance · No read replica<br>No slow query logging<br>Non-materialized analytics views</div>
+          </div>
+          <div style="margin-top:12px; padding:10px 12px; background:#1e1410; border:1px solid #3a2a18; border-radius:8px;">
+            <div style="font-size:11px; font-weight:700; color:var(--old-accent); margin-bottom:6px;">⚠ Missing Entirely</div>
+            <div style="font-size:11px; color:var(--muted); line-height:1.8;">
+              ✗ No CDN / edge caching<br>
+              ✗ No load balancer<br>
+              ✗ No Redis cache<br>
+              ✗ No APM / observability<br>
+              ✗ No CI/CD pipeline<br>
+              ✗ No secret manager<br>
+              ✗ No HTTPS (TLS cert)<br>
+              ✗ No container isolation
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW -->
+    <div class="arch-panel">
+      <div class="arch-panel-header new">
+        <span class="panel-icon">✅</span>
+        <div>
+          <h2>Recommended Architecture</h2>
+          <div class="subtitle">ECS Fargate · CloudFront · Datadog · GitHub Actions</div>
+        </div>
+      </div>
+      <div class="arch-body">
+        <div class="diagram">
+          <div class="d-layer l-user">
+            <div class="d-layer-title">Users / Browsers</div>
+            <div class="d-layer-sub">HTTPS enforced · ACM TLS cert</div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="d-layer l-cdn">
+            <div class="d-layer-title">AWS CloudFront (CDN) <span class="tag tag-new">NEW</span></div>
+            <div class="d-layer-sub">Global edge caching · Gzip/Brotli<br>React static assets → S3 OAI<br>/api/* → ALB origin</div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="row-split">
+            <div class="d-layer l-s3">
+              <div class="d-layer-title">S3 <span class="tag tag-new">NEW</span></div>
+              <div class="d-layer-sub">React build<br>Versioned deploys<br>OAI policy</div>
+            </div>
+            <div class="d-layer l-alb">
+              <div class="d-layer-title">ALB <span class="tag tag-new">NEW</span></div>
+              <div class="d-layer-sub">Health checks<br>SSL offload<br>Multi-AZ</div>
+            </div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="d-layer l-app">
+            <div class="d-layer-title">ECS Fargate Cluster <span class="tag tag-new">NEW</span></div>
+            <div class="d-layer-sub">Auto Scaling · Docker containers<br>Datadog APM sidecar (dd-trace)<br>Structured JSON logging (pino)<br>Correlation IDs · /health endpoint<br>httpOnly cookie auth</div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="row-split">
+            <div class="d-layer l-db">
+              <div class="d-layer-title">RDS Multi-AZ <span class="tag tag-new">UPGRADE</span></div>
+              <div class="d-layer-sub">Primary + read replica<br>Slow query log (500ms)<br>Materialized views<br>Performance Insights</div>
+            </div>
+            <div class="d-layer l-redis">
+              <div class="d-layer-title">ElastiCache Redis <span class="tag tag-new">NEW</span></div>
+              <div class="d-layer-sub">Rate limit store<br>Session cache<br>Leaderboard TTL<br>Query cache</div>
+            </div>
+          </div>
+          <div class="d-arrow">↓</div>
+          <div class="d-layer l-obs">
+            <div class="d-layer-title">Datadog Platform <span class="tag tag-new">NEW</span></div>
+            <div class="d-layer-sub">APM traces · RUM · Logs · Synthetics · Alerts</div>
+          </div>
+          <div class="d-arrow">↑ deploys</div>
+          <div class="d-layer l-ci">
+            <div class="d-layer-title">GitHub Actions CI/CD <span class="tag tag-new">NEW</span></div>
+            <div class="d-layer-sub">PR → Lint → Test → Docker build → ECR → ECS deploy<br>Frontend: npm build → S3 → CloudFront invalidation</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /compare-grid -->
+
+  <!-- ── Side-by-side summary table ── -->
+  <div class="section-title">Component-by-Component Comparison</div>
+  <table class="summary-table">
+    <thead>
+      <tr>
+        <th style="width:15%">Layer</th>
+        <th style="width:10%">Component</th>
+        <th style="width:37%">Current (Old)</th>
+        <th style="width:38%">Recommended (New)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="td-cat">Delivery</td>
+        <td>CDN</td>
+        <td class="td-old">None — Nginx serves static files directly from EC2 disk. Every user hits the same server regardless of geography.</td>
+        <td class="td-new">AWS CloudFront — React assets cached at 400+ edge locations globally. Reduces EC2 load and improves TTFB.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Delivery</td>
+        <td>Static Hosting</td>
+        <td class="td-old">React build lives on EC2 filesystem. Tied to server lifecycle — deploy risks downtime.</td>
+        <td class="td-new">S3 bucket with OAI policy. Fully decoupled from backend. Versioned deploys with instant rollback.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Networking</td>
+        <td>TLS / HTTPS</td>
+        <td class="td-old">Not enforced. No ACM certificate mentioned. HTTP traffic accepted.</td>
+        <td class="td-new">ACM cert on CloudFront + ALB. HTTP → HTTPS redirect enforced. HSTS header enabled.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Networking</td>
+        <td>Load Balancer</td>
+        <td class="td-old">None. Nginx proxies to a single Node.js process. No health checks. Single point of failure.</td>
+        <td class="td-new">AWS ALB with health checks. Routes to multiple ECS tasks. Multi-AZ. Sticky sessions optional.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Compute</td>
+        <td>Backend Runtime</td>
+        <td class="td-old">Node.js 22 + PM2 on a single EC2 instance. Manual SSH deployment. No isolation between deploys.</td>
+        <td class="td-new">ECS Fargate with Dockerized Node.js. Auto Scaling based on CPU/memory. Zero-downtime rolling deploys.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Auth</td>
+        <td>Token Storage</td>
+        <td class="td-old">JWT stored in localStorage — accessible to any JavaScript, vulnerable to XSS exfiltration.</td>
+        <td class="td-new">JWT in httpOnly Secure cookies. Not accessible to JavaScript. SameSite=Strict prevents CSRF.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Auth</td>
+        <td>Rate Limiting</td>
+        <td class="td-old">express-rate-limit with in-memory store. Resets on PM2 restart. Does not share state across multiple instances.</td>
+        <td class="td-new">express-rate-limit backed by Redis (rate-limit-redis). Persistent across restarts. Shared across all ECS tasks.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Caching</td>
+        <td>Application Cache</td>
+        <td class="td-old">No caching layer. Every API request hits PostgreSQL directly, including stable data like SDG definitions.</td>
+        <td class="td-new">ElastiCache Redis. Cache SDG/target/indicator lookups. Leaderboard with TTL. Reduces DB load significantly.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Database</td>
+        <td>Availability</td>
+        <td class="td-old">Single RDS instance. No read replica. All analytics queries (heavy) hit the primary node.</td>
+        <td class="td-new">RDS Multi-AZ with read replica. Analytics routes (extended/comprehensive) routed to replica. Automated failover.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Database</td>
+        <td>Performance</td>
+        <td class="td-old">Analytics views not materialized — recomputed on every query. No slow query logging. No index on soft-delete filter.</td>
+        <td class="td-new">Materialized views with scheduled refresh. log_min_duration_statement=500ms. Partial indexes on deleted_at IS NULL.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Observability</td>
+        <td>APM</td>
+        <td class="td-old">None. No distributed tracing, no request timeline, no query attribution. Debugging is blind.</td>
+        <td class="td-new">Datadog APM via dd-trace. Full request traces including DB query spans. P99 latency by route.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Observability</td>
+        <td>Logging</td>
+        <td class="td-old">console.log only. Unstructured. No correlation IDs. Difficult to search or alert on.</td>
+        <td class="td-new">Structured JSON logs via pino. X-Request-ID correlation header. Logs forwarded to Datadog Log Management.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Observability</td>
+        <td>Frontend Monitoring</td>
+        <td class="td-old">react-ga4 (Google Analytics pageviews only). No error tracking, no Core Web Vitals, no session replay.</td>
+        <td class="td-new">Datadog RUM — Core Web Vitals, JS error rate, session traces correlated to backend APM spans.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Secrets</td>
+        <td>Config Management</td>
+        <td class="td-old">.env files on EC2 disk. Secrets committed in .env.local. Manual rotation.</td>
+        <td class="td-new">AWS Secrets Manager + SSM Parameter Store. Secrets injected as env vars at ECS task start. IAM-controlled rotation.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">Security</td>
+        <td>HTTP Headers</td>
+        <td class="td-old">No CSP, no HSTS, no X-Frame-Options set. Missing OWASP recommended headers.</td>
+        <td class="td-new">CloudFront Response Headers Policy: CSP, HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy.</td>
+      </tr>
+      <tr>
+        <td class="td-cat">CI/CD</td>
+        <td>Deployment</td>
+        <td class="td-old">Manual SSH-based scripts (deploy_backend.js, deploy_frontend.js). No automated tests before deploy.</td>
+        <td class="td-new">GitHub Actions: PR → ESLint → Jest → Docker build → ECR push → ECS rolling deploy → CloudFront invalidation.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ── Issues by layer ── -->
+  <div class="section-title">Issues by Layer</div>
+  <div class="issues-grid">
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-security">🔒 Security</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-critical">CRIT</span>
+          <div>
+            <div class="issue-text">No HTTPS enforcement — HTTP traffic accepted</div>
+            <div class="issue-fix">→ ACM cert on ALB + CloudFront, HTTP 301 redirect</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">JWT in localStorage — XSS-stealable</div>
+            <div class="issue-fix">→ Move to httpOnly Secure SameSite=Strict cookie</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No Content Security Policy headers</div>
+            <div class="issue-fix">→ CloudFront Response Headers Policy with strict CSP</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">Secrets in .env files on EC2 disk</div>
+            <div class="issue-fix">→ AWS Secrets Manager + SSM Parameter Store</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No HSTS, X-Frame-Options, X-Content-Type headers</div>
+            <div class="issue-fix">→ Nginx add_header or CloudFront response policy</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-backend">⚙️ Backend</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">server.js is 65KB — routes, middleware, HTML docs all in one file</div>
+            <div class="issue-fix">→ Split into route modules, extract inline HTML to /docs</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">Rate limiter uses in-memory store — resets on restart, no multi-instance support</div>
+            <div class="issue-fix">→ rate-limit-redis backed by ElastiCache</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No structured logging — console.log only, no correlation IDs</div>
+            <div class="issue-fix">→ pino with X-Request-ID propagation, Datadog log sink</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">Auth checked inline per-route, not via centralized middleware</div>
+            <div class="issue-fix">→ authenticate.js middleware on router groups</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No /health endpoint — ALB and monitoring have nothing to probe</div>
+            <div class="issue-fix">→ GET /health returns DB connectivity + version + uptime</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-frontend">🖥️ Frontend</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">Analytics.jsx is 1,160 lines — unmaintainable monolith</div>
+            <div class="issue-fix">→ Split per tab; lazy-load each chart component</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No Datadog RUM — JS errors, Web Vitals, session traces invisible</div>
+            <div class="issue-fix">→ @datadog/browser-rum + @datadog/browser-logs</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">Axios timeout 15s flat — no retry, no exponential backoff</div>
+            <div class="issue-fix">→ axios-retry with 3 retries and jitter backoff</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-low">LOW</span>
+          <div>
+            <div class="issue-text">No HTTP cache headers honored on stable API responses</div>
+            <div class="issue-fix">→ Cache-Control + ETag on /api/sdgs, /api/challenges</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-low">LOW</span>
+          <div>
+            <div class="issue-text">react-ga4 only — no APM trace correlation with backend</div>
+            <div class="issue-fix">→ Datadog RUM correlates frontend traces to backend spans</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-database">🗄️ Database</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No read replica — heavy analytics queries hit primary node</div>
+            <div class="issue-fix">→ RDS Multi-AZ read replica; analytics routes use replica pool</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">Analytics views not materialized — recomputed each request</div>
+            <div class="issue-fix">→ MATERIALIZED VIEW + pg_cron scheduled refresh</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No slow query logging — no visibility into expensive queries</div>
+            <div class="issue-fix">→ log_min_duration_statement=500ms → Datadog log forwarder</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">DB connection pool (10 max) — no metrics or alerting</div>
+            <div class="issue-fix">→ pg-pool events emitting Datadog custom metrics</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-low">LOW</span>
+          <div>
+            <div class="issue-text">No partial index on deleted_at IS NULL — soft deletes slow at scale</div>
+            <div class="issue-fix">→ CREATE INDEX ... WHERE deleted_at IS NULL on key tables</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-infra">☁️ Infrastructure</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">Single EC2 — no horizontal scaling, single point of failure</div>
+            <div class="issue-fix">→ ECS Fargate with Auto Scaling + ALB across 2 AZs</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No CDN — static files served from EC2 adding latency and load</div>
+            <div class="issue-fix">→ S3 + CloudFront; decouple frontend from backend lifecycle</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">Manual SSH deploy scripts — no test gate, no rollback</div>
+            <div class="issue-fix">→ GitHub Actions: lint → test → Docker → ECR → ECS rolling deploy</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No container isolation — Node.js runs directly on EC2 host</div>
+            <div class="issue-fix">→ Dockerize backend; ECS manages task lifecycle</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No alerting or on-call — failures discovered by users</div>
+            <div class="issue-fix">→ Datadog monitors → PagerDuty/Slack notifications</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="issue-card">
+      <div class="issue-card-header ic-observ">📊 Observability</div>
+      <div class="issue-list">
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No APM — no distributed tracing, no query-level attribution</div>
+            <div class="issue-fix">→ dd-trace as first import in server.js (one-liner)</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-high">HIGH</span>
+          <div>
+            <div class="issue-text">No uptime monitoring — downtime detected only by users</div>
+            <div class="issue-fix">→ Datadog Synthetics probing /health + /api/sdgs every 60s</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No frontend error tracking — JS exceptions silently lost</div>
+            <div class="issue-fix">→ Datadog RUM captures unhandled errors with stack traces</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-medium">MED</span>
+          <div>
+            <div class="issue-text">No Core Web Vitals monitoring — user experience invisible</div>
+            <div class="issue-fix">→ Datadog RUM reports LCP, FID, CLS per page</div>
+          </div>
+        </div>
+        <div class="issue-item">
+          <span class="sev sev-low">LOW</span>
+          <div>
+            <div class="issue-text">No infrastructure metrics dashboard</div>
+            <div class="issue-fix">→ Datadog Agent as ECS sidecar; EC2 + RDS metrics auto-collected</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /issues-grid -->
+
+  <!-- ── Datadog Integration Plan ── -->
+  <div class="section-title">Datadog Integration Plan</div>
+  <div class="dd-grid">
+    <div class="dd-card">
+      <div class="dd-card-title">⚡ APM (Backend)</div>
+      <div class="dd-item">npm install dd-trace — first import in server.js</div>
+      <div class="dd-item">Auto-instruments Express, pg, http.request</div>
+      <div class="dd-item">P99 latency per route visible immediately</div>
+      <div class="dd-item">DB query span timing with query text</div>
+      <div class="dd-item">Service map shows frontend → API → DB flow</div>
+    </div>
+    <div class="dd-card">
+      <div class="dd-card-title">🌐 RUM (Frontend)</div>
+      <div class="dd-item">npm install @datadog/browser-rum</div>
+      <div class="dd-item">Core Web Vitals: LCP, FID, CLS per page</div>
+      <div class="dd-item">JS error rate with full stack traces</div>
+      <div class="dd-item">Session replay for debugging UI issues</div>
+      <div class="dd-item">Frontend traces correlated to backend APM spans</div>
+    </div>
+    <div class="dd-card">
+      <div class="dd-card-title">📋 Log Management</div>
+      <div class="dd-item">npm install pino — structured JSON logging</div>
+      <div class="dd-item">X-Request-ID correlation across all layers</div>
+      <div class="dd-item">ECS → CloudWatch → Datadog log forwarder</div>
+      <div class="dd-item">RDS slow query logs → Datadog</div>
+      <div class="dd-item">Log → Trace linking for full request context</div>
+    </div>
+    <div class="dd-card">
+      <div class="dd-card-title">🔔 Monitors & Alerts</div>
+      <div class="dd-item">Error rate > 1% → PagerDuty / Slack alert</div>
+      <div class="dd-item">P99 API latency > 2s → warn</div>
+      <div class="dd-item">DB connection pool > 80% → alert</div>
+      <div class="dd-item">JWT 401 volume spike → security alert</div>
+      <div class="dd-item">RDS CPU > 70% → scale-read-replica alert</div>
+    </div>
+    <div class="dd-card">
+      <div class="dd-card-title">🧪 Synthetics</div>
+      <div class="dd-item">Uptime probe on /health every 60s</div>
+      <div class="dd-item">Browser test: login → dashboard → analytics flow</div>
+      <div class="dd-item">API test: POST /api/auth/login happy path</div>
+      <div class="dd-item">Multi-region: ca-central-1, us-east-1, eu-west-1</div>
+      <div class="dd-item">Alerting on 3 consecutive failures</div>
+    </div>
+    <div class="dd-card">
+      <div class="dd-card-title">📦 Infrastructure Metrics</div>
+      <div class="dd-item">Datadog Agent as ECS task sidecar container</div>
+      <div class="dd-item">EC2 CPU/memory/disk auto-collected</div>
+      <div class="dd-item">RDS Performance Insights → Datadog integration</div>
+      <div class="dd-item">ElastiCache Redis metrics (hits, evictions, memory)</div>
+      <div class="dd-item">ALB request count, 5xx rate, target response time</div>
+    </div>
+  </div>
+
+  <!-- ── Top 5 Priorities ── -->
+  <div class="section-title">Top 5 Priorities (in order)</div>
+  <div class="priority-list">
+    <div class="priority-item p1">
+      <div class="p-num">1</div>
+      <div class="p-body">
+        <h4>Enforce HTTPS + Add Security Headers</h4>
+        <p>Get an ACM certificate on ALB/CloudFront, force HTTP → HTTPS redirect, and add CSP, HSTS, X-Frame-Options via Nginx or CloudFront Response Headers Policy. This is a critical gap for any production app handling user auth and data.</p>
+      </div>
+    </div>
+    <div class="priority-item p2">
+      <div class="p-num">2</div>
+      <div class="p-body">
+        <h4>Move JWT from localStorage to httpOnly Cookies</h4>
+        <p>Current JWT storage in localStorage is vulnerable to XSS token theft. Moving to httpOnly Secure SameSite=Strict cookies eliminates this attack vector with minimal code change in both AuthContext.jsx and the backend auth routes.</p>
+      </div>
+    </div>
+    <div class="priority-item p3">
+      <div class="p-num">3</div>
+      <div class="p-body">
+        <h4>Add Datadog APM (dd-trace) — One npm install</h4>
+        <p>npm install dd-trace and add it as the very first import in server.js. Instantly get distributed traces, DB query spans, P99 latency by route, and the foundation for all other Datadog integrations. Zero code changes required beyond the import.</p>
+      </div>
+    </div>
+    <div class="priority-item p4">
+      <div class="p-num">4</div>
+      <div class="p-body">
+        <h4>Redis-Backed Rate Limiter + ElastiCache</h4>
+        <p>The in-memory rate limiter resets on every PM2 restart and cannot be shared across multiple instances. Replacing it with rate-limit-redis backed by ElastiCache fixes both issues and also unlocks session caching, query result caching for the SDG/leaderboard data, and a foundation for future scaling.</p>
+      </div>
+    </div>
+    <div class="priority-item p5">
+      <div class="p-num">5</div>
+      <div class="p-body">
+        <h4>Move Frontend to S3 + CloudFront</h4>
+        <p>Decouples the React SPA from the backend server lifecycle, eliminates static file load on EC2, enables global edge caching, and unblocks a proper CI/CD pipeline where frontend deploys are just: npm build → s3 sync → CloudFront invalidation.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer>
+  SDG Impact Measurement Dashboard · Architecture Review · Generated 2026-02-26 ·
+  Stack: React 19 · Node.js 22 · Express · PostgreSQL 14+ · AWS ca-central-1
+</footer>
+
+</body>
+</html>

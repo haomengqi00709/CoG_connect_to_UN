@@ -1,0 +1,32 @@
+# Environment variables — never commit real secrets
+.env
+.env.local
+.env.*.local
+.env.production
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Build output
+dist/
+build/
+.next/
+
+# Database exports (generated snapshots)
+database/exports/
+
+# SSH keys — never commit private keys
+*.pem
+keys/*.pem
+
+# Temp
+/tmp/

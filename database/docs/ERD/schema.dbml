@@ -1,0 +1,358 @@
+Enum "user_type" {
+  "USER"
+  "EXPERT"
+}
+
+Enum "post_visibility" {
+  "PUBLIC"
+  "PRIVATE"
+}
+
+Enum "difficulty" {
+  "VERY_EASY"
+  "EASY"
+  "MEDIUM"
+  "HARD"
+  "VERY_HARD"
+}
+
+Enum "age_group" {
+  "ALL"
+  "YOUTH"
+  "ADULT"
+  "SENIOR"
+  "FAMILY"
+}
+
+Enum "repetition_period" {
+  "NONE"
+  "DAILY"
+  "WEEKLY"
+  "MONTHLY"
+  "QUARTERLY"
+  "YEARLY"
+}
+
+Table "users" {
+  "id" VARCHAR(50) [pk, default: `'user_'||replace(gen_random_uuid()::text,'-','')`]
+  "email" VARCHAR(255) [unique, not null]
+  "username" VARCHAR(100) [unique, not null]
+  "password" VARCHAR(255)
+  "name" VARCHAR(200)
+  "avatar_url" TEXT
+  "bio" TEXT
+  "sdg_points" INTEGER [not null, check: `sdg_points >= 0`, default: 0]
+  "is_verified" BOOLEAN [not null, default: false]
+  "verification_code_hash" VARCHAR(255)
+  "verification_code_expires_at" TIMESTAMP
+  "password_reset_token_hash" VARCHAR(64)
+  "password_reset_expires_at" TIMESTAMP
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "refresh_token" TEXT
+  "user_type" user_type [not null, default: 'USER']
+  "password_setup_required" BOOLEAN [not null, default: false]
+  "google_id" VARCHAR(255) [unique]
+  "deleted_at" TIMESTAMP
+
+  Indexes {
+    email [name: "idx_users_email"]
+    username [name: "idx_users_username"]
+    google_id [name: "idx_users_google_id"]
+    user_type [name: "idx_users_user_type"]
+    sdg_points [name: "idx_users_sdg_points"]
+  }
+}
+
+Table "follows" {
+  "id" VARCHAR(50) [pk, default: `'follow_'||replace(gen_random_uuid()::text,'-','')`]
+  "follower_id" VARCHAR(50) [not null]
+  "following_id" VARCHAR(50) [not null]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (follower_id, following_id) [unique, name: "unique_follow"]
+    follower_id [name: "idx_follows_follower_id"]
+    following_id [name: "idx_follows_following_id"]
+  }
+}
+
+Table "sdgs" {
+  "id" VARCHAR(50) [pk, default: `'sdg_'||replace(gen_random_uuid()::text,'-','')`]
+  "sdg_number" INTEGER [unique, not null, check: `sdg_number >= 1 AND sdg_number <= 17`]
+  "name" VARCHAR(200) [not null]
+  "description" TEXT [not null]
+  "color" VARCHAR(7) [not null]
+  "icon" VARCHAR(100)
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    sdg_number [unique, name: "idx_sdgs_sdg_number"]
+  }
+}
+
+Table "targets" {
+  "id" VARCHAR(50) [pk, default: `'target_'||replace(gen_random_uuid()::text,'-','')`]
+  "sdg_id" VARCHAR(50) [not null]
+  "target_number" VARCHAR(10) [unique, not null]
+  "description" TEXT [not null]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    sdg_id [name: "idx_targets_sdg_id"]
+    target_number [unique, name: "idx_targets_target_number"]
+  }
+}
+
+Table "indicators" {
+  "id" VARCHAR(50) [pk, default: `'indicator_'||replace(gen_random_uuid()::text,'-','')`]
+  "target_id" VARCHAR(50) [not null]
+  "sdg_id" VARCHAR(50) [not null]
+  "indicator_number" VARCHAR(20) [unique, not null]
+  "description" TEXT [not null]
+  "measurement_unit" VARCHAR(100)
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    target_id [name: "idx_indicators_target_id"]
+    sdg_id [name: "idx_indicators_sdg_id"]
+    indicator_number [unique, name: "idx_indicators_indicator_number"]
+  }
+}
+
+Table "challenges" {
+  "id" VARCHAR(50) [pk, default: `'challenge_'||replace(gen_random_uuid()::text,'-','')`]
+  "challenge_number" INTEGER [unique, not null]
+  "title" VARCHAR(200) [not null]
+  "description" TEXT [not null]
+  "points" INTEGER [not null, check: `points >= 0`, default: 0]
+  "deadline" TIMESTAMP [not null]
+  "created_by_id" VARCHAR(50) [not null]
+  "difficulty" difficulty
+  "estimated_time" INTEGER
+  "estimated_cost" DECIMAL(10,2) [check: `estimated_cost >= 0`]
+  "is_repeatable" BOOLEAN [not null, default: false]
+  "repetition_period" repetition_period [default: 'NONE']
+  "max_completions_per_user" INTEGER [check: `max_completions_per_user > 0`]
+  "min_participants" INTEGER [check: `min_participants > 0`]
+  "max_participants" INTEGER [check: `max_participants > 0`]
+  "age_group" age_group [default: 'ALL']
+  "impact_unit" VARCHAR(50)
+  "is_active" BOOLEAN [not null, default: true]
+  "featured_until" TIMESTAMP
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Checks {
+    `is_repeatable = true OR repetition_period = 'NONE'` [name: 'chk_repetition_consistency']
+  }
+
+  Indexes {
+    challenge_number [unique, name: "idx_challenges_challenge_number"]
+    created_by_id [name: "idx_challenges_created_by_id"]
+    difficulty [name: "idx_challenges_difficulty"]
+    is_active [name: "idx_challenges_is_active"]
+    deadline [name: "idx_challenges_deadline"]
+    age_group [name: "idx_challenges_age_group"]
+    featured_until [name: "idx_challenges_featured_until"]
+  }
+}
+
+Table "challenge_sdg_mappings" {
+  "id" VARCHAR(50) [pk, default: `'mapping_'||replace(gen_random_uuid()::text,'-','')`]
+  "challenge_id" VARCHAR(50) [not null]
+  "sdg_id" VARCHAR(50) [not null]
+  "target_id" VARCHAR(50)
+  "indicator_id" VARCHAR(50)
+  "is_primary" BOOLEAN [not null, default: false]
+  "challenge_code" VARCHAR(30) [not null]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (challenge_id, sdg_id) [unique, name: "unique_challenge_sdg"]
+    challenge_id [name: "idx_mappings_challenge_id"]
+    sdg_id [name: "idx_mappings_sdg_id"]
+    target_id [name: "idx_mappings_target_id"]
+    indicator_id [name: "idx_mappings_indicator_id"]
+    challenge_code [name: "idx_mappings_challenge_code"]
+    is_primary [name: "idx_mappings_is_primary"]
+  }
+}
+
+Table "user_challenges" {
+  "id" VARCHAR(50) [pk, default: `'uc_'||replace(gen_random_uuid()::text,'-','')`]
+  "user_id" VARCHAR(50) [not null]
+  "challenge_id" VARCHAR(50) [not null]
+  "completed" BOOLEAN [not null, default: false]
+  "completed_at" TIMESTAMP
+  "joined_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "quantity" DECIMAL(10,2) [check: `quantity >= 0`]
+  "unit" VARCHAR(50)
+  "location" VARCHAR(200)
+  "latitude" DECIMAL(10,8)
+  "longitude" DECIMAL(11,8)
+  "impact_description" TEXT
+  "notes" TEXT
+  "proof_url" TEXT
+  "verified_by" VARCHAR(50)
+  "verified_at" TIMESTAMP
+  "verification_notes" TEXT
+
+  Indexes {
+    (user_id, challenge_id) [unique, name: "unique_user_challenge"]
+    user_id [name: "idx_user_challenges_user_id"]
+    challenge_id [name: "idx_user_challenges_challenge_id"]
+    completed [name: "idx_user_challenges_completed"]
+    completed_at [name: "idx_user_challenges_completed_at"]
+    location [name: "idx_user_challenges_location"]
+    verified_by [name: "idx_user_challenges_verified_by"]
+  }
+}
+
+Table "posts" {
+  "id" VARCHAR(50) [pk, default: `'post_'||replace(gen_random_uuid()::text,'-','')`]
+  "user_id" VARCHAR(50) [not null]
+  "sdg_id" VARCHAR(50)
+  "caption" TEXT [not null]
+  "visibility" post_visibility [not null, default: 'PUBLIC']
+  "is_challenge_post" BOOLEAN [not null, default: false]
+  "challenge_id" VARCHAR(50)
+  "is_flagged" BOOLEAN [not null, default: false]
+  "is_hidden" BOOLEAN [not null, default: false]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "caption_tsv" TSVECTOR
+
+  Indexes {
+    user_id [name: "idx_posts_user_id"]
+    sdg_id [name: "idx_posts_sdg_id"]
+    visibility [name: "idx_posts_visibility"]
+    is_challenge_post [name: "idx_posts_is_challenge_post"]
+    challenge_id [name: "idx_posts_challenge_id"]
+    created_at [name: "idx_posts_created_at"]
+    is_flagged [name: "idx_posts_is_flagged"]
+    is_hidden [name: "idx_posts_is_hidden"]
+    caption_tsv [type: gin, name: "idx_posts_caption_fts"]
+  }
+}
+
+Table "post_images" {
+  "id" VARCHAR(50) [pk, default: `'image_'||replace(gen_random_uuid()::text,'-','')`]
+  "post_id" VARCHAR(50) [not null]
+  "key" VARCHAR(255) [not null]
+  "url" TEXT
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    post_id [name: "idx_post_images_post_id"]
+  }
+}
+
+Table "likes" {
+  "id" VARCHAR(50) [pk, default: `'like_'||replace(gen_random_uuid()::text,'-','')`]
+  "user_id" VARCHAR(50) [not null]
+  "post_id" VARCHAR(50) [not null]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (user_id, post_id) [unique, name: "unique_user_post_like"]
+    post_id [name: "idx_likes_post_id"]
+    user_id [name: "idx_likes_user_id"]
+  }
+}
+
+Table "comments" {
+  "id" VARCHAR(50) [pk, default: `'comment_'||replace(gen_random_uuid()::text,'-','')`]
+  "post_id" VARCHAR(50) [not null]
+  "user_id" VARCHAR(50) [not null]
+  "parent_id" VARCHAR(50)
+  "content" TEXT [not null]
+  "is_edited" BOOLEAN [not null, default: false]
+  "is_flagged" BOOLEAN [not null, default: false]
+  "is_hidden" BOOLEAN [not null, default: false]
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "updated_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+  "deleted_at" TIMESTAMP
+  "content_tsv" TSVECTOR
+
+  Indexes {
+    post_id [name: "idx_comments_post_id"]
+    user_id [name: "idx_comments_user_id"]
+    parent_id [name: "idx_comments_parent_id"]
+    created_at [name: "idx_comments_created_at"]
+    is_flagged [name: "idx_comments_is_flagged"]
+    is_hidden [name: "idx_comments_is_hidden"]
+    content_tsv [type: gin, name: "idx_comments_content_fts"]
+  }
+}
+
+Table "schema_migrations" {
+  "version" VARCHAR(10) [pk]
+  "description" VARCHAR(200) [not null]
+  "applied_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table "audit_log" {
+  "id" BIGSERIAL [pk, increment]
+  "table_name" VARCHAR(50) [not null]
+  "record_id" VARCHAR(50) [not null]
+  "action" VARCHAR(20) [not null]
+  "changed_by" VARCHAR(50)
+  "old_data" JSONB
+  "new_data" JSONB
+  "created_at" TIMESTAMP [not null, default: `CURRENT_TIMESTAMP`]
+
+  Indexes {
+    (table_name, record_id) [name: "idx_audit_log_table_record"]
+    changed_by [name: "idx_audit_log_changed_by"]
+    created_at [name: "idx_audit_log_created_at"]
+    action [name: "idx_audit_log_action"]
+  }
+}
+
+Ref:"users"."id" < "follows"."follower_id" [delete: restrict]
+
+Ref:"users"."id" < "follows"."following_id" [delete: restrict]
+
+Ref:"sdgs"."id" < "targets"."sdg_id" [delete: restrict]
+
+Ref:"targets"."id" < "indicators"."target_id" [delete: restrict]
+
+Ref:"sdgs"."id" < "indicators"."sdg_id" [delete: restrict]
+
+Ref:"users"."id" < "challenges"."created_by_id" [delete: restrict]
+
+Ref:"challenges"."id" < "challenge_sdg_mappings"."challenge_id" [delete: cascade]
+
+Ref:"sdgs"."id" < "challenge_sdg_mappings"."sdg_id" [delete: restrict]
+
+Ref:"targets"."id" < "challenge_sdg_mappings"."target_id" [delete: set null]
+
+Ref:"indicators"."id" < "challenge_sdg_mappings"."indicator_id" [delete: set null]
+
+Ref:"users"."id" < "user_challenges"."user_id" [delete: restrict]
+
+Ref:"challenges"."id" < "user_challenges"."challenge_id" [delete: restrict]
+
+Ref:"users"."id" < "user_challenges"."verified_by" [delete: set null]
+
+Ref:"users"."id" < "posts"."user_id" [delete: cascade]
+
+Ref:"sdgs"."id" < "posts"."sdg_id" [delete: set null]
+
+Ref:"challenges"."id" < "posts"."challenge_id" [delete: set null]
+
+Ref:"posts"."id" < "post_images"."post_id" [delete: cascade]
+
+Ref:"users"."id" < "likes"."user_id" [delete: cascade]
+
+Ref:"posts"."id" < "likes"."post_id" [delete: cascade]
+
+Ref:"posts"."id" < "comments"."post_id" [delete: cascade]
+
+Ref:"users"."id" < "comments"."user_id" [delete: cascade]
+
+Ref:"comments"."id" < "comments"."parent_id" [delete: cascade]
+
+Ref:"users"."id" < "audit_log"."changed_by" [delete: set null]

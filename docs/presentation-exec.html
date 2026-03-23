@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Impact Dashboard — Executive Presentation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: #ffffff;
+      color: #1a1a2e;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Deck ── */
+    .deck { width: 100vw; height: 100vh; position: relative; }
+
+    .slide {
+      position: absolute; inset: 0;
+      opacity: 0; pointer-events: none;
+      transform: translateY(24px);
+      transition: opacity .4s ease, transform .4s ease;
+      display: flex; flex-direction: column;
+    }
+    .slide.active  { opacity: 1; pointer-events: all; transform: translateY(0); }
+    .slide.out     { opacity: 0; transform: translateY(-24px); }
+
+    /* ── Slide flavours ── */
+    .s-cover {
+      background: linear-gradient(145deg, #0a2540 0%, #1a3a5c 60%, #0d2137 100%);
+      color: white;
+      justify-content: center;
+      padding: 64px 80px;
+    }
+    .s-white  { background: #ffffff; padding: 52px 72px; }
+    .s-light  { background: #f8fafc; padding: 52px 72px; }
+    .s-blue   { background: #eff6ff; padding: 52px 72px; }
+    .s-green  { background: #f0fdf4; padding: 52px 72px; }
+    .s-amber  { background: #fffbeb; padding: 52px 72px; }
+    .s-divider {
+      justify-content: center; align-items: center; text-align: center;
+      padding: 64px;
+    }
+    .s-divider-blue   { background: #1d4ed8; color: white; }
+    .s-divider-green  { background: #15803d; color: white; }
+    .s-divider-purple { background: #7c3aed; color: white; }
+    .s-divider-teal   { background: #0f766e; color: white; }
+    .s-divider-orange { background: #c2410c; color: white; }
+
+    /* ── Typography ── */
+    .eyebrow {
+      font-size: .72rem; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+    .eyebrow-blue   { color: #2563eb; }
+    .eyebrow-green  { color: #16a34a; }
+    .eyebrow-purple { color: #7c3aed; }
+    .eyebrow-amber  { color: #d97706; }
+    .eyebrow-white  { color: rgba(255,255,255,.6); }
+
+    h1 { font-size: 3.4rem; font-weight: 800; line-height: 1.08; letter-spacing: -.03em; }
+    h2 { font-size: 2.4rem; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+    h3 { font-size: 1.5rem;  font-weight: 700; line-height: 1.3; }
+    h4 { font-size: 1.05rem; font-weight: 600; }
+    p  { font-size: 1rem; line-height: 1.7; color: #475569; }
+
+    .lead { font-size: 1.2rem; line-height: 1.65; color: #334155; }
+    .big-text { font-size: 1.35rem; line-height: 1.6; color: #1e293b; }
+
+    strong.highlight { color: #1d4ed8; }
+    strong.green     { color: #15803d; }
+    strong.purple    { color: #7c3aed; }
+
+    /* ── Layout ── */
+    .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: start; }
+    .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+    .cols4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
+    .mt4  { margin-top: 16px; }
+    .mt6  { margin-top: 24px; }
+    .mt8  { margin-top: 32px; }
+    .mt10 { margin-top: 40px; }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    }
+    .card-sm {
+      background: white;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+    }
+    .card-blue   { border-top: 4px solid #2563eb; }
+    .card-green  { border-top: 4px solid #16a34a; }
+    .card-purple { border-top: 4px solid #7c3aed; }
+    .card-amber  { border-top: 4px solid #d97706; }
+    .card-red    { border-top: 4px solid #dc2626; }
+    .card-teal   { border-top: 4px solid #0f766e; }
+
+    /* ── Big stat ── */
+    .big-stat {
+      text-align: center;
+      background: white;
+      border-radius: 16px;
+      padding: 28px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    }
+    .big-stat .num  { font-size: 2.8rem; font-weight: 800; line-height: 1; }
+    .big-stat .lbl  { font-size: .82rem; color: #64748b; margin-top: 6px; }
+    .big-stat .sub  { font-size: .72rem; color: #94a3b8; margin-top: 2px; }
+
+    /* ── Step boxes ── */
+    .step {
+      background: white;
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+      text-align: center;
+      position: relative;
+    }
+    .step-num {
+      width: 40px; height: 40px;
+      background: #eff6ff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .88rem; font-weight: 800; color: #2563eb;
+      margin: 0 auto 14px;
+    }
+    .step .emoji { font-size: 2.4rem; margin-bottom: 12px; }
+    .step h4 { margin-bottom: 8px; }
+    .step p { font-size: .88rem; }
+
+    /* ── Quote block ── */
+    .quote {
+      border-left: 4px solid #2563eb;
+      padding: 16px 24px;
+      background: #eff6ff;
+      border-radius: 0 12px 12px 0;
+    }
+    .quote p { color: #1e40af; font-size: 1.05rem; font-style: italic; line-height: 1.6; }
+
+    /* ── Icon list ── */
+    .icon-list { list-style: none; }
+    .icon-list li {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: .92rem; color: #374151;
+      line-height: 1.5;
+    }
+    .icon-list li:last-child { border-bottom: none; }
+    .icon-list .ico { flex-shrink: 0; font-size: 1.1rem; margin-top: 1px; }
+
+    /* ── Tags ── */
+    .tag {
+      display: inline-block;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: .72rem; font-weight: 600;
+    }
+    .tag-blue   { background: #dbeafe; color: #1d4ed8; }
+    .tag-green  { background: #dcfce7; color: #15803d; }
+    .tag-purple { background: #ede9fe; color: #6d28d9; }
+    .tag-amber  { background: #fef3c7; color: #92400e; }
+    .tag-red    { background: #fee2e2; color: #991b1b; }
+    .tag-gray   { background: #f1f5f9; color: #475569; }
+
+    /* ── Progress bar ── */
+    .prog-row { margin-bottom: 14px; }
+    .prog-label { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .prog-label span:first-child { font-size: .88rem; color: #374151; font-weight: 500; }
+    .prog-label span:last-child  { font-size: .82rem; color: #64748b; }
+    .prog-track { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+    .prog-fill  { height: 100%; border-radius: 4px; transition: width .6s ease; }
+
+    /* ── SDG pills ── */
+    .sdg-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 8px;
+    }
+    .sdg-cell {
+      border-radius: 10px; padding: 8px 6px;
+      text-align: center; color: white;
+      font-size: .65rem; font-weight: 700;
+      line-height: 1.3;
+    }
+
+    /* ── Divider slide ── */
+    .div-num {
+      font-size: 5rem; font-weight: 900;
+      opacity: .18; line-height: 1; margin-bottom: 8px;
+    }
+    .div-title { font-size: 2.8rem; font-weight: 800; }
+    .div-sub { font-size: 1rem; opacity: .7; margin-top: 10px; }
+
+    /* ── Cover elements ── */
+    .cover-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 24px; padding: 7px 18px;
+      font-size: .82rem; color: rgba(255,255,255,.9);
+      font-weight: 500; margin-bottom: 28px;
+    }
+    .cover-meta {
+      display: flex; gap: 36px; flex-wrap: wrap;
+      margin-top: 44px;
+    }
+    .cm-item .k { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.45); margin-bottom: 3px; }
+    .cm-item .v { font-size: .9rem; font-weight: 600; color: rgba(255,255,255,.9); }
+
+    /* ── Comparison table ── */
+    .comp-row {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 0;
+      font-size: .9rem;
+    }
+    .comp-row:first-child { font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+    .comp-row:last-child { border-bottom: none; }
+    .comp-row .before { color: #dc2626; }
+    .comp-row .after  { color: #16a34a; font-weight: 600; }
+
+    /* ── Timeline ── */
+    .tl { padding-left: 28px; position: relative; }
+    .tl::before {
+      content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px;
+      width: 2px; background: #e2e8f0; border-radius: 1px;
+    }
+    .tl-row { position: relative; margin-bottom: 22px; }
+    .tl-row::before {
+      content: ''; position: absolute; left: -28px; top: 6px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #2563eb; border: 3px solid white;
+      box-shadow: 0 0 0 2px #2563eb;
+    }
+    .tl-row.done::before { background: #16a34a; box-shadow: 0 0 0 2px #16a34a; }
+    .tl-phase { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; margin-bottom: 2px; }
+    .tl-task  { font-size: .92rem; font-weight: 600; color: #1e293b; }
+    .tl-note  { font-size: .82rem; color: #64748b; margin-top: 2px; }
+
+    /* ── Nav ── */
+    .nav {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 12px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 40px;
+      padding: 8px 18px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.1);
+      z-index: 100;
+    }
+    .nav-btn {
+      background: none; border: none; cursor: pointer;
+      color: #64748b; padding: 4px 8px; border-radius: 6px;
+      font-size: .88rem; font-weight: 500;
+      transition: color .2s, background .2s;
+    }
+    .nav-btn:hover { color: #1e293b; background: #f1f5f9; }
+    .nav-btn:disabled { opacity: .25; cursor: default; }
+    .nav-ctr { font-size: .82rem; color: #94a3b8; min-width: 52px; text-align: center; }
+    .nav-dots { display: flex; gap: 5px; align-items: center; }
+    .nav-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #e2e8f0;
+      transition: background .3s, transform .3s;
+      cursor: pointer;
+    }
+    .nav-dot.on { background: #2563eb; transform: scale(1.3); }
+
+    .slide-lbl {
+      position: fixed; top: 18px; right: 24px;
+      font-size: .7rem; color: #cbd5e1; z-index: 100;
+    }
+
+    /* scrollable body for tall slides */
+    .scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e2e8f0 transparent; }
+
+    .divider-icon { font-size: 3.5rem; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- ═══════════════════════════
+       SLIDE 0 — COVER
+  ════════════════════════════ -->
+  <div class="slide s-cover" data-index="0">
+    <div class="cover-badge">🌍 Student Project · Riipen</div>
+    <h1 style="color:white; font-size:3.8rem; max-width:700px;">
+      Making Every<br>
+      <span style="color:#60a5fa;">Good Action</span><br>
+      Count.
+    </h1>
+    <p class="lead mt8" style="color:rgba(255,255,255,.7); max-width:560px; font-size:1.1rem;">
+      A platform that tracks real community actions toward the
+      <strong style="color:white;">17 UN Sustainable Development Goals</strong>
+      — and turns them into clear, measurable impact data.
+    </p>
+    <div class="cover-meta">
+      <div class="cm-item"><div class="k">Project</div><div class="v">SDG Impact Dashboard</div></div>
+      <div class="cm-item"><div class="k">Student</div><div class="v">Nishitha Thatha Anil</div></div>
+      <div class="cm-item"><div class="k">Program</div><div class="v">Data Analytics · Riipen</div></div>
+      <div class="cm-item"><div class="k">Submitted</div><div class="v">March 2026</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 1 — The Big Idea
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="1">
+    <div class="eyebrow eyebrow-blue">The Big Idea</div>
+    <h2>What if we could actually<br>measure doing good?</h2>
+    <div class="cols2 mt8">
+      <div>
+        <p class="big-text">
+          Every day, millions of people take small actions to help their
+          communities — picking up litter, planting trees, teaching skills,
+          reducing waste.
+        </p>
+        <p class="mt6">
+          But <strong class="highlight">none of it gets counted.</strong> There is no record.
+          No one knows if those actions are making a difference, or which
+          global goals they're actually helping.
+        </p>
+        <div class="quote mt8">
+          <p>"You can't improve what you don't measure."</p>
+        </div>
+      </div>
+      <div>
+        <div class="card card-blue">
+          <div class="step-num" style="margin:0 0 12px 0;">💡</div>
+          <h4>This project builds the measurement tool.</h4>
+          <p class="mt4">
+            A website where people can log their real-world SDG actions,
+            get them verified by community experts, and see their
+            collective impact tracked in real time on interactive dashboards.
+          </p>
+        </div>
+        <div class="card card-green mt6">
+          <div class="step-num" style="margin:0 0 12px 0; background:#dcfce7; color:#15803d;">🎯</div>
+          <h4>The result?</h4>
+          <p class="mt4">
+            A living dataset of community impact — mapped to each of the
+            17 UN Sustainable Development Goals — that any organisation,
+            government, or individual can actually use.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 2 — The 17 Goals
+  ════════════════════════════ -->
+  <div class="slide s-light" data-index="2">
+    <div class="eyebrow eyebrow-blue">Background</div>
+    <h2>The 17 UN Goals — a global to-do list</h2>
+    <p class="lead mt4" style="max-width:700px;">
+      In 2015 all 193 UN member countries agreed on 17 goals to achieve by 2030.
+      They cover everything from ending poverty to fighting climate change.
+      <strong class="highlight">Progress is slow because tracking is broken.</strong>
+    </p>
+    <div class="sdg-grid mt8">
+      <div class="sdg-cell" style="background:#E5243B;">1<br>No Poverty</div>
+      <div class="sdg-cell" style="background:#DDA63A;">2<br>Zero Hunger</div>
+      <div class="sdg-cell" style="background:#4C9F38;">3<br>Good Health</div>
+      <div class="sdg-cell" style="background:#C5192D;">4<br>Education</div>
+      <div class="sdg-cell" style="background:#FF3A21;">5<br>Gender Equal.</div>
+      <div class="sdg-cell" style="background:#26BDE2;">6<br>Clean Water</div>
+      <div class="sdg-cell" style="background:#FCC30B; color:#1a1a1a;">7<br>Clean Energy</div>
+      <div class="sdg-cell" style="background:#A21942;">8<br>Decent Work</div>
+      <div class="sdg-cell" style="background:#FD6925;">9<br>Innovation</div>
+      <div class="sdg-cell" style="background:#DD1367;">10<br>Inequality</div>
+      <div class="sdg-cell" style="background:#FD9D24; color:#1a1a1a;">11<br>Cities</div>
+      <div class="sdg-cell" style="background:#BF8B2E;">12<br>Consumption</div>
+      <div class="sdg-cell" style="background:#3F7E44;">13<br>Climate</div>
+      <div class="sdg-cell" style="background:#0A97D9;">14<br>Ocean Life</div>
+      <div class="sdg-cell" style="background:#56C02B; color:#1a1a1a;">15<br>Land Life</div>
+      <div class="sdg-cell" style="background:#00689D;">16<br>Peace</div>
+      <div class="sdg-cell" style="background:#19486A;">17<br>Partnerships</div>
+    </div>
+    <div class="card card-amber mt8" style="padding:16px 22px;">
+      <p style="font-size:.9rem;">
+        <strong style="color:#92400e;">The problem:</strong>
+        Most tracking happens at the government level, years after the fact.
+        Community-level actions — which make up most of the real progress —
+        are almost completely invisible.
+        <strong style="color:#1e293b;">This project fixes that.</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       DIVIDER — How It Works
+  ════════════════════════════ -->
+  <div class="slide s-divider s-divider-blue" data-index="3">
+    <div class="divider-icon">⚙️</div>
+    <div class="div-title">How It Works</div>
+    <div class="div-sub">Four simple steps from action to impact</div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 4 — How It Works
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="4">
+    <div class="eyebrow eyebrow-blue">How It Works</div>
+    <h2>From action to impact in 4 steps</h2>
+    <div class="cols4 mt8">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="emoji">📋</div>
+        <h4>Browse &amp; Choose</h4>
+        <p>Pick from 250+ real-world challenges — each one linked to a specific UN goal. Plant a tree. Run a workshop. Reduce food waste.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="emoji">✅</div>
+        <h4>Do It &amp; Log It</h4>
+        <p>Complete the challenge in real life. Then log it on the platform — with a photo, your location, and how much impact you made.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="emoji">🔍</div>
+        <h4>Get Verified</h4>
+        <p>Expert community members review your submission. Once approved, your action is officially counted — creating a trustworthy record.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="emoji">📊</div>
+        <h4>See the Impact</h4>
+        <p>Every verified action feeds live dashboards. Watch the community's collective progress toward each of the 17 goals update in real time.</p>
+      </div>
+    </div>
+    <div class="cols3 mt8">
+      <div class="big-stat">
+        <div class="num" style="color:#2563eb;">250+</div>
+        <div class="lbl">Challenges available</div>
+        <div class="sub">Across all 17 SDGs</div>
+      </div>
+      <div class="big-stat">
+        <div class="num" style="color:#16a34a;">50,000+</div>
+        <div class="lbl">Actions recorded</div>
+        <div class="sub">And growing every day</div>
+      </div>
+      <div class="big-stat">
+        <div class="num" style="color:#7c3aed;">8,000+</div>
+        <div class="lbl">Community members</div>
+        <div class="sub">Regular users &amp; experts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 5 — The Problem We Solve
+  ════════════════════════════ -->
+  <div class="slide s-light" data-index="5">
+    <div class="eyebrow eyebrow-purple">The Problem We Solve</div>
+    <h2>Before &amp; After</h2>
+    <div class="cols2 mt8">
+      <div>
+        <h4 style="color:#dc2626; margin-bottom:12px;">❌ Before this platform</h4>
+        <ul class="icon-list">
+          <li><span class="ico">😶</span> Actions go unrecorded — no proof it happened</li>
+          <li><span class="ico">🗂️</span> Impact data is scattered across spreadsheets and emails</li>
+          <li><span class="ico">🤷</span> No link between community effort and specific UN goals</li>
+          <li><span class="ico">🕐</span> Organisations wait years for government SDG reports</li>
+          <li><span class="ico">🔒</span> No accountability — anyone can claim anything</li>
+          <li><span class="ico">📉</span> Can't see which goals are being ignored</li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="color:#16a34a; margin-bottom:12px;">✅ With this platform</h4>
+        <ul class="icon-list">
+          <li><span class="ico">📸</span> Every action logged with photo proof and location</li>
+          <li><span class="ico">📊</span> All data in one place — searchable and downloadable</li>
+          <li><span class="ico">🎯</span> Each challenge linked to an exact UN target &amp; indicator</li>
+          <li><span class="ico">⚡</span> Real-time dashboards — see impact update as it happens</li>
+          <li><span class="ico">🔍</span> Expert verification — only approved actions are counted</li>
+          <li><span class="ico">🗺️</span> Visual gap analysis — instantly see which goals need attention</li>
+        </ul>
+      </div>
+    </div>
+    <div class="quote mt8">
+      <p>For the first time, community-level SDG contributions are <strong>structured, verified, and visible</strong> — to organisations, governments, and the individuals making them happen.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       DIVIDER — Who Benefits
+  ════════════════════════════ -->
+  <div class="slide s-divider s-divider-green" data-index="6">
+    <div class="divider-icon">🤝</div>
+    <div class="div-title">Who Benefits</div>
+    <div class="div-sub">From individuals to international organisations</div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 7 — Who Benefits
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="7">
+    <div class="eyebrow eyebrow-green">Who Benefits</div>
+    <h2>Built for everyone in the impact chain</h2>
+    <div class="cols3 mt8">
+      <div class="card card-blue">
+        <div style="font-size:2rem; margin-bottom:12px;">🙋</div>
+        <h4>Individuals</h4>
+        <p class="mt4">Track your personal contributions. See which SDGs you're helping. Earn points, climb the leaderboard, and share your impact story with the community.</p>
+        <div class="mt6">
+          <span class="tag tag-blue">Points system</span>
+          <span class="tag tag-blue" style="margin-left:6px;">Leaderboard</span>
+        </div>
+      </div>
+      <div class="card card-green">
+        <div style="font-size:2rem; margin-bottom:12px;">🏢</div>
+        <h4>Companies &amp; NGOs</h4>
+        <p class="mt4">Generate verified ESG reports backed by real data. Show stakeholders exactly which goals your employees and programs are advancing — with proof.</p>
+        <div class="mt6">
+          <span class="tag tag-green">ESG reporting</span>
+          <span class="tag tag-green" style="margin-left:6px;">Verified data</span>
+        </div>
+      </div>
+      <div class="card card-purple">
+        <div style="font-size:2rem; margin-bottom:12px;">🏛️</div>
+        <h4>Governments &amp; Researchers</h4>
+        <p class="mt4">Access aggregated, geo-tagged impact data by SDG, region, and demographic. Fill the gap between official reporting cycles with real-world evidence.</p>
+        <div class="mt6">
+          <span class="tag tag-purple">Analytics API</span>
+          <span class="tag tag-purple" style="margin-left:6px;">Geographic data</span>
+        </div>
+      </div>
+    </div>
+    <div class="cols3 mt6">
+      <div class="card card-amber">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🎓</div>
+        <h4>Educators</h4>
+        <p class="mt4" style="font-size:.9rem;">Use challenge completion data to show students how classroom learning translates into real-world SDG progress.</p>
+      </div>
+      <div class="card card-teal">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🌿</div>
+        <h4>Community Groups</h4>
+        <p class="mt4" style="font-size:.9rem;">Organise collective challenges, track group progress, and demonstrate the combined impact of your community to funders and partners.</p>
+      </div>
+      <div class="card card-red">
+        <div style="font-size:1.5rem; margin-bottom:8px;">📰</div>
+        <h4>Journalists &amp; Media</h4>
+        <p class="mt4" style="font-size:.9rem;">Access real, verifiable data on community SDG engagement — not surveys or estimates. Ground your reporting in actual logged actions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 8 — The Numbers
+  ════════════════════════════ -->
+  <div class="slide s-blue" data-index="8">
+    <div class="eyebrow eyebrow-blue">Platform at a Glance</div>
+    <h2>What the data looks like today</h2>
+    <div class="cols4 mt8">
+      <div class="big-stat">
+        <div class="num" style="color:#2563eb;">8,000</div>
+        <div class="lbl">Registered members</div>
+      </div>
+      <div class="big-stat">
+        <div class="num" style="color:#16a34a;">250+</div>
+        <div class="lbl">SDG challenges</div>
+      </div>
+      <div class="big-stat">
+        <div class="num" style="color:#7c3aed;">50,000</div>
+        <div class="lbl">Logged actions</div>
+      </div>
+      <div class="big-stat">
+        <div class="num" style="color:#d97706;">25,000</div>
+        <div class="lbl">Community posts</div>
+      </div>
+    </div>
+    <div class="cols2 mt6">
+      <div class="card">
+        <h4 style="margin-bottom:16px;">Which goals are getting the most attention?</h4>
+        <div class="prog-row">
+          <div class="prog-label"><span>SDG 13 · Climate Action</span><span>Most active</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:84%; background:#3F7E44;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>SDG 3 · Good Health &amp; Wellbeing</span><span>High</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:72%; background:#4C9F38;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>SDG 11 · Sustainable Cities</span><span>Active</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:61%; background:#FD9D24;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>SDG 4 · Quality Education</span><span>Growing</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:55%; background:#C5192D;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>SDG 6 · Clean Water</span><span>Needs focus</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:28%; background:#26BDE2;"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:16px;">Community breakdown</h4>
+        <div class="prog-row">
+          <div class="prog-label"><span>Regular members</span><span>~92%</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:92%; background:#3b82f6;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>Verified experts (reviewers)</span><span>~7%</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:7%; background:#7c3aed;"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-label"><span>Administrators</span><span>~1%</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:1%; background:#d97706;"></div></div>
+        </div>
+        <p style="font-size:.82rem; margin-top:20px; color:#64748b;">
+          The three-tier model ensures quality: anyone can participate,
+          experts verify submissions, admins manage the platform.
+        </p>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="tag tag-blue">Member</span>
+          <span class="tag tag-purple">Expert</span>
+          <span class="tag tag-amber">Admin</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       DIVIDER — What We Built
+  ════════════════════════════ -->
+  <div class="slide s-divider s-divider-purple" data-index="9">
+    <div class="divider-icon">🔨</div>
+    <div class="div-title">What We Built</div>
+    <div class="div-sub">A real, working product — live on the internet today</div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 10 — The Product
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="10">
+    <div class="eyebrow eyebrow-purple">The Product</div>
+    <h2>Five tools, one platform</h2>
+    <div class="cols3 mt6">
+      <div class="card card-blue">
+        <div style="font-size:1.8rem; margin-bottom:10px;">🏠</div>
+        <h4>Public Home Page</h4>
+        <p class="mt4" style="font-size:.88rem;">Anyone can explore the 17 SDGs, browse available challenges, and see the community leaderboard — no account needed.</p>
+      </div>
+      <div class="card card-green">
+        <div style="font-size:1.8rem; margin-bottom:10px;">📋</div>
+        <h4>Challenge System</h4>
+        <p class="mt4" style="font-size:.88rem;">Members join and complete 250+ real-world challenges. Each challenge maps to an exact UN goal, target, and measurable indicator.</p>
+      </div>
+      <div class="card card-purple">
+        <div style="font-size:1.8rem; margin-bottom:10px;">💬</div>
+        <h4>Community Feed</h4>
+        <p class="mt4" style="font-size:.88rem;">A social feed where members share their actions, inspire others, follow community leaders, and celebrate milestones together.</p>
+      </div>
+      <div class="card card-amber">
+        <div style="font-size:1.8rem; margin-bottom:10px;">📊</div>
+        <h4>Analytics Dashboard</h4>
+        <p class="mt4" style="font-size:.88rem;">35+ interactive charts showing platform-wide SDG impact — by goal, by region, by time period, and by user segment. Updated live.</p>
+      </div>
+      <div class="card card-teal">
+        <div style="font-size:1.8rem; margin-bottom:10px;">🛡️</div>
+        <h4>Admin Console</h4>
+        <p class="mt4" style="font-size:.88rem;">Administrators manage challenges, approve or promote expert users, and access comprehensive platform analytics — all from a dedicated panel.</p>
+      </div>
+      <div class="card card-red">
+        <div style="font-size:1.8rem; margin-bottom:10px;">🗄️</div>
+        <h4>Database Explorer</h4>
+        <p class="mt4" style="font-size:.88rem;">A technical tool for analysts — browse any data table, run custom SQL queries, and inspect query performance stats. Read-only and safe.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 11 — Trust & Verification
+  ════════════════════════════ -->
+  <div class="slide s-light" data-index="11">
+    <div class="eyebrow eyebrow-amber">Trust &amp; Verification</div>
+    <h2>Why the data can be trusted</h2>
+    <div class="cols2 mt8">
+      <div>
+        <p class="big-text">
+          The biggest problem with self-reported impact data is that
+          <strong class="highlight">anyone can claim anything.</strong>
+        </p>
+        <p class="mt6">
+          This platform uses a three-layer trust system to make sure
+          only genuine actions get counted:
+        </p>
+        <div class="card card-blue mt6">
+          <ul class="icon-list">
+            <li>
+              <span class="ico">📸</span>
+              <div><strong>Proof required</strong> — members upload a photo, enter their location, and describe what they did</div>
+            </li>
+            <li>
+              <span class="ico">👩‍🏫</span>
+              <div><strong>Expert review</strong> — trained community experts approve or reject each submission based on evidence</div>
+            </li>
+            <li>
+              <span class="ico">📝</span>
+              <div><strong>Full audit log</strong> — every action (approve, reject, edit, delete) is permanently recorded with who did it and when</div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="card card-green">
+          <h4>Verification status flow</h4>
+          <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span class="tag tag-amber">Pending</span>
+              <span style="color:#94a3b8; font-size:.8rem;">→ Submitted, awaiting review</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span class="tag tag-green">Verified</span>
+              <span style="color:#94a3b8; font-size:.8rem;">→ Expert approved, counts toward impact</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span class="tag tag-red">Rejected</span>
+              <span style="color:#94a3b8; font-size:.8rem;">→ Insufficient proof, not counted</span>
+            </div>
+          </div>
+        </div>
+        <div class="card card-purple mt6">
+          <h4>Coming soon: Blockchain certificates</h4>
+          <p class="mt4" style="font-size:.88rem;">
+            The platform is designed to write each verified action as a
+            permanent, tamper-proof record on the Polygon blockchain.
+            This means external parties — funders, governments, auditors —
+            can independently verify any submission without trusting us.
+          </p>
+          <div class="mt4">
+            <span class="tag tag-purple">In development</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 12 — The Analytics
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="12">
+    <div class="eyebrow eyebrow-blue">The Analytics</div>
+    <h2>Turning actions into answers</h2>
+    <p class="lead mt4" style="max-width:680px;">
+      The dashboard doesn't just show counts. It answers the questions
+      that matter to decision-makers.
+    </p>
+    <div class="cols3 mt8">
+      <div class="card-sm card" style="border-left: 3px solid #2563eb;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#2563eb; margin-bottom:8px;">Goal Tracking</div>
+        <ul class="icon-list">
+          <li><span class="ico">🏆</span> Which SDGs are advancing fastest?</li>
+          <li><span class="ico">⚠️</span> Which goals have almost no activity?</li>
+          <li><span class="ico">📈</span> Is impact growing month over month?</li>
+        </ul>
+      </div>
+      <div class="card-sm card" style="border-left: 3px solid #16a34a;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#16a34a; margin-bottom:8px;">Community Health</div>
+        <ul class="icon-list">
+          <li><span class="ico">👥</span> Who are the most engaged contributors?</li>
+          <li><span class="ico">💤</span> Which users are at risk of dropping off?</li>
+          <li><span class="ico">🔗</span> How connected is the community network?</li>
+        </ul>
+      </div>
+      <div class="card-sm card" style="border-left: 3px solid #7c3aed;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#7c3aed; margin-bottom:8px;">Challenge Performance</div>
+        <ul class="icon-list">
+          <li><span class="ico">✅</span> Which challenges get completed most?</li>
+          <li><span class="ico">❌</span> Where do people give up halfway?</li>
+          <li><span class="ico">⚡</span> Which challenges give the best impact per hour?</li>
+        </ul>
+      </div>
+      <div class="card-sm card" style="border-left: 3px solid #d97706;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#d97706; margin-bottom:8px;">Temporal Patterns</div>
+        <ul class="icon-list">
+          <li><span class="ico">📅</span> What day and time are people most active?</li>
+          <li><span class="ico">📊</span> Is engagement growing week over week?</li>
+          <li><span class="ico">🔮</span> What will activity look like next month?</li>
+        </ul>
+      </div>
+      <div class="card-sm card" style="border-left: 3px solid #0f766e;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#0f766e; margin-bottom:8px;">Verification Quality</div>
+        <ul class="icon-list">
+          <li><span class="ico">🔍</span> How fast are experts reviewing submissions?</li>
+          <li><span class="ico">📋</span> What percentage of data is complete?</li>
+          <li><span class="ico">⭐</span> Which experts are most active reviewers?</li>
+        </ul>
+      </div>
+      <div class="card-sm card" style="border-left: 3px solid #dc2626;">
+        <div style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#dc2626; margin-bottom:8px;">Social Engagement</div>
+        <ul class="icon-list">
+          <li><span class="ico">🌟</span> Which posts inspire the most others to act?</li>
+          <li><span class="ico">💬</span> Where are the richest community conversations?</li>
+          <li><span class="ico">🚀</span> Who are the top content creators?</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       DIVIDER — What's Next
+  ════════════════════════════ -->
+  <div class="slide s-divider s-divider-teal" data-index="13">
+    <div class="divider-icon">🚀</div>
+    <div class="div-title">What's Next</div>
+    <div class="div-sub">The roadmap for turning this prototype into a full product</div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 14 — Roadmap
+  ════════════════════════════ -->
+  <div class="slide s-white" data-index="14">
+    <div class="eyebrow eyebrow-green">Future Roadmap</div>
+    <h2>From prototype to product</h2>
+    <div class="cols2 mt8">
+      <div>
+        <div class="tl">
+          <div class="tl-row done">
+            <div class="tl-phase">✓ Complete</div>
+            <div class="tl-task">Full web platform — live on AWS</div>
+            <div class="tl-note">8,000 users, 250+ challenges, 35+ analytics views, admin console</div>
+          </div>
+          <div class="tl-row done">
+            <div class="tl-phase">✓ Complete</div>
+            <div class="tl-task">Three-tier verification system</div>
+            <div class="tl-note">User → Expert → Admin with full audit trail</div>
+          </div>
+          <div class="tl-row done">
+            <div class="tl-phase">✓ Complete</div>
+            <div class="tl-task">Blockchain proof architecture designed</div>
+            <div class="tl-note">Database fields ready; Polygon integration mapped out</div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-phase">Next</div>
+            <div class="tl-task">Mobile app (iOS &amp; Android)</div>
+            <div class="tl-note">Log actions on the go; camera proof upload; push notifications</div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-phase">Future</div>
+            <div class="tl-task">Corporate ESG dashboard</div>
+            <div class="tl-note">White-label portal for organisations reporting on SDG commitments</div>
+          </div>
+          <div class="tl-row">
+            <div class="tl-phase">Future</div>
+            <div class="tl-task">UN SDG API integration</div>
+            <div class="tl-note">Sync platform data directly with official UN tracking systems</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-blue" style="padding:24px 28px;">
+          <h4>The big picture opportunity</h4>
+          <p class="mt4">
+            Every year, companies spend billions on ESG reporting —
+            mostly using surveys and estimates. There is currently
+            <strong class="highlight">no standard platform</strong> for community-level
+            SDG impact that is verified, real-time, and blockchain-backed.
+          </p>
+          <p class="mt4">
+            This project proves the concept works.
+            The infrastructure is built. The data model is sound.
+            The next step is scale.
+          </p>
+        </div>
+        <div class="card card-amber mt6" style="padding:16px 20px;">
+          <p style="font-size:.88rem; color:#92400e;">
+            <strong>AI challenge matching</strong> is also planned — using each member's
+            profile, location, and history to recommend the SDG challenges
+            where they can have the most personal impact.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 15 — Key Lessons
+  ════════════════════════════ -->
+  <div class="slide s-light" data-index="15">
+    <div class="eyebrow eyebrow-blue">Reflection</div>
+    <h2>Key lessons from the project</h2>
+    <div class="cols3 mt8">
+      <div class="card card-blue">
+        <div style="font-size:2rem; margin-bottom:10px;">📐</div>
+        <h4>Data quality is everything</h4>
+        <p class="mt4" style="font-size:.9rem;">
+          A beautiful dashboard built on messy data is worthless.
+          The hardest part of this project wasn't building the charts —
+          it was designing a system where only trustworthy data gets in.
+        </p>
+      </div>
+      <div class="card card-green">
+        <div style="font-size:2rem; margin-bottom:10px;">🔑</div>
+        <h4>Real deployment reveals real problems</h4>
+        <p class="mt4" style="font-size:.9rem;">
+          Issues like rate limiting, environment variables, and server
+          configuration only appear when running live. Testing locally
+          is not the same as production.
+        </p>
+      </div>
+      <div class="card card-purple">
+        <div style="font-size:2rem; margin-bottom:10px;">👥</div>
+        <h4>Design for real people, not developers</h4>
+        <p class="mt4" style="font-size:.9rem;">
+          The best analytics feature is one a non-technical person
+          can understand in 10 seconds. Plain language, clear visuals,
+          and context matter more than technical complexity.
+        </p>
+      </div>
+    </div>
+    <div class="cols3 mt6">
+      <div class="card card-amber">
+        <div style="font-size:1.5rem; margin-bottom:8px;">⚡</div>
+        <h4>Performance is a feature</h4>
+        <p class="mt4" style="font-size:.88rem;">
+          Smart caching and database indexes are the difference
+          between a dashboard that feels instant and one that feels broken.
+        </p>
+      </div>
+      <div class="card card-teal">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🔮</div>
+        <h4>Think ahead on the schema</h4>
+        <p class="mt4" style="font-size:.88rem;">
+          Adding blockchain proof fields to the database early —
+          before they're needed — means zero migration pain later.
+          Schema design is architecture.
+        </p>
+      </div>
+      <div class="card card-red">
+        <div style="font-size:1.5rem; margin-bottom:8px;">🌱</div>
+        <h4>Start small, scale with data</h4>
+        <p class="mt4" style="font-size:.88rem;">
+          Generating 300,000+ realistic records revealed analytics
+          patterns that a 10-row test database never could have shown.
+          Seed data is a design tool.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════
+       DIVIDER — Thank You
+  ════════════════════════════ -->
+  <div class="slide s-divider s-divider-orange" data-index="16">
+    <div class="divider-icon">🙏</div>
+    <div class="div-title">Thank You</div>
+    <div class="div-sub">Questions welcome</div>
+  </div>
+
+  <!-- ═══════════════════════════
+       SLIDE 17 — FINAL
+  ════════════════════════════ -->
+  <div class="slide s-cover" data-index="17">
+    <div class="cover-badge">🌍 SDG Impact Dashboard · Student Submission · March 2025</div>
+    <h1 style="color:white; max-width:660px; font-size:3rem;">
+      Every action counts.<br>
+      <span style="color:#60a5fa;">Now we can prove it.</span>
+    </h1>
+    <p class="lead mt8" style="color:rgba(255,255,255,.7); max-width:540px; font-size:1.05rem;">
+      A verified, real-time, data-driven record of community contributions
+      toward the 17 UN Sustainable Development Goals —
+      built in 12 weeks, deployed live on AWS, and ready to scale.
+    </p>
+    <div class="cover-meta">
+      <div class="cm-item"><div class="k">Student</div><div class="v">Nishitha Thatha Anil</div></div>
+      <div class="cm-item"><div class="k">Live Platform</div><div class="v" style="color:#60a5fa;">http://15.157.38.92</div></div>
+      <div class="cm-item"><div class="k">8,000+</div><div class="v">Community members</div></div>
+      <div class="cm-item"><div class="k">17</div><div class="v">SDGs tracked</div></div>
+    </div>
+    <div style="margin-top:36px;">
+      <div class="cols4">
+        <div style="text-align:center; color:rgba(255,255,255,.6);">
+          <div style="font-size:1.6rem; font-weight:800; color:white;">250+</div>
+          <div style="font-size:.78rem;">Challenges</div>
+        </div>
+        <div style="text-align:center; color:rgba(255,255,255,.6);">
+          <div style="font-size:1.6rem; font-weight:800; color:#86efac;">50k+</div>
+          <div style="font-size:.78rem;">Verified actions</div>
+        </div>
+        <div style="text-align:center; color:rgba(255,255,255,.6);">
+          <div style="font-size:1.6rem; font-weight:800; color:#c4b5fd;">35+</div>
+          <div style="font-size:.78rem;">Analytics views</div>
+        </div>
+        <div style="text-align:center; color:rgba(255,255,255,.6);">
+          <div style="font-size:1.6rem; font-weight:800; color:#fde68a;">80+</div>
+          <div style="font-size:.78rem;">API endpoints</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<div class="slide-lbl" id="lbl">1 / 18</div>
+
+<div class="nav">
+  <button class="nav-btn" id="bFirst" onclick="goTo(0)" title="First">⇤</button>
+  <button class="nav-btn" id="bPrev"  onclick="prev()"  title="Previous">←</button>
+  <div class="nav-dots" id="dots"></div>
+  <button class="nav-btn" id="bNext"  onclick="next()"  title="Next">→</button>
+  <button class="nav-btn" id="bLast"  onclick="goTo(N-1)" title="Last">⇥</button>
+  <span class="nav-ctr" id="ctr">1 / 18</span>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const N = slides.length;
+  let cur = 0, prev_i = -1;
+
+  // Build dots
+  const dotsEl = document.getElementById('dots');
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' on' : '');
+    d.title = `Slide ${i+1}`;
+    d.onclick = () => goTo(i);
+    // Only show first 18 dots; beyond that hide overflow
+    if (i >= 18) d.style.display = 'none';
+    dotsEl.appendChild(d);
+  });
+
+  function goTo(n) {
+    if (n < 0 || n >= N) return;
+    if (prev_i >= 0 && prev_i !== n) {
+      slides[prev_i].classList.remove('active');
+      slides[prev_i].classList.add('out');
+      setTimeout(() => slides[prev_i]?.classList.remove('out'), 450);
+    }
+    prev_i = cur; cur = n;
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    document.querySelectorAll('.nav-dot').forEach((d, i) => d.classList.toggle('on', i === cur));
+    document.getElementById('ctr').textContent = (cur+1) + ' / ' + N;
+    document.getElementById('lbl').textContent = (cur+1) + ' / ' + N;
+    document.getElementById('bPrev').disabled  = cur === 0;
+    document.getElementById('bFirst').disabled = cur === 0;
+    document.getElementById('bNext').disabled  = cur === N-1;
+    document.getElementById('bLast').disabled  = cur === N-1;
+  }
+  function next() { goTo(cur+1); }
+  function prev() { goTo(cur-1); }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); next(); }
+    if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); prev(); }
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End')  goTo(N-1);
+  });
+  let tx = 0;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend',   e => { const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx)>50) dx<0?next():prev(); }, {passive:true});
+
+  goTo(0);
+</script>
+</body>
+</html>

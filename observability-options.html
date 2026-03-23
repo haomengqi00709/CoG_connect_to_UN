@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG Dashboard — Observability Stack Options</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #222537;
+      --border: #2e3250;
+      --text: #e2e4f0;
+      --muted: #7b80a0;
+
+      --green:  #4ade80;  --green-dim:  #1a3028;
+      --blue:   #60a5fa;  --blue-dim:   #1e2d4a;
+      --orange: #fb923c;  --orange-dim: #2e1f0e;
+      --purple: #c084fc;  --purple-dim: #251a35;
+      --yellow: #fbbf24;  --yellow-dim: #2e2200;
+      --red:    #f87171;  --red-dim:    #2e1414;
+      --teal:   #2dd4bf;  --teal-dim:   #0f2420;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12152a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 40px 24px;
+    }
+    header h1 { font-size: 26px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+    header p  { color: var(--muted); margin-top: 6px; font-size: 14px; }
+    .badge-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .badge {
+      padding: 3px 10px; border-radius: 20px; font-size: 11px;
+      font-weight: 600; letter-spacing: 0.3px;
+    }
+    .b-green  { background: var(--green-dim);  color: var(--green);  border: 1px solid #2a5a3a; }
+    .b-blue   { background: var(--blue-dim);   color: var(--blue);   border: 1px solid #1e3a6a; }
+    .b-orange { background: var(--orange-dim); color: var(--orange); border: 1px solid #4a2a0a; }
+
+    .page { max-width: 1600px; margin: 0 auto; padding: 32px 24px; }
+
+    .section-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 20px; padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Option cards row ── */
+    .options-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    @media (max-width: 1100px) { .options-row { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 700px)  { .options-row { grid-template-columns: 1fr; } }
+
+    .opt-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s;
+    }
+    .opt-card:hover { border-color: #4a5080; }
+    .opt-card.recommended { border-color: #2a5a3a; }
+    .opt-card.recommended .opt-header { background: #141f18; }
+
+    .opt-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+    }
+    .opt-header .rec-badge {
+      position: absolute; top: 14px; right: 14px;
+      background: var(--green-dim); color: var(--green);
+      border: 1px solid #2a5a3a; border-radius: 20px;
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      letter-spacing: 0.5px;
+    }
+    .opt-num {
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+    }
+    .opt-title { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .opt-subtitle { font-size: 12px; color: var(--muted); }
+
+    .cost-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 20px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .cost-label { font-size: 11px; font-weight: 700; color: var(--muted); width: 50px; }
+    .cost-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+    .cpill {
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .cp-free   { background: var(--green-dim);  color: var(--green);  border: 1px solid #2a5a3a; }
+    .cp-low    { background: var(--blue-dim);   color: var(--blue);   border: 1px solid #1e3a6a; }
+    .cp-medium { background: var(--yellow-dim); color: var(--yellow); border: 1px solid #3a3010; }
+    .cp-paid   { background: var(--red-dim);    color: var(--red);    border: 1px solid #4a2020; }
+
+    .opt-body { padding: 16px 20px; flex: 1; }
+
+    /* Diagram inside card */
+    .mini-diagram { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+    .md-layer {
+      border-radius: 7px; padding: 8px 12px;
+      border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .md-name  { font-size: 12px; font-weight: 700; }
+    .md-tools { font-size: 10px; color: var(--muted); text-align: right; line-height: 1.4; }
+    .md-arrow { text-align: center; color: var(--muted); font-size: 13px; }
+
+    .ml-users  { background: #1c2040; border-color: #2e3a6e; }
+    .ml-users  .md-name { color: var(--blue); }
+    .ml-cdn    { background: #1f1f10; border-color: #3a3a18; }
+    .ml-cdn    .md-name { color: var(--yellow); }
+    .ml-fe     { background: #1e1a10; border-color: #3a3010; }
+    .ml-fe     .md-name { color: var(--orange); }
+    .ml-be     { background: #141f14; border-color: #243824; }
+    .ml-be     .md-name { color: var(--green); }
+    .ml-db     { background: #161426; border-color: #2a2450; }
+    .ml-db     .md-name { color: var(--purple); }
+    .ml-obs    { background: #1a1a2e; border-color: #2e2e50; }
+    .ml-obs    .md-name { color: var(--teal); }
+    .ml-alert  { background: #1e1814; border-color: #3c3010; }
+    .ml-alert  .md-name { color: var(--yellow); }
+
+    /* Component list */
+    .comp-section { margin-bottom: 12px; }
+    .comp-section-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .comp-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 5px 0;
+      border-bottom: 1px solid #1e2138;
+      font-size: 12px;
+    }
+    .comp-item:last-child { border-bottom: none; }
+    .comp-tool {
+      font-weight: 700; font-size: 11px;
+      padding: 1px 6px; border-radius: 4px;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .ct-green  { background: var(--green-dim);  color: var(--green); }
+    .ct-blue   { background: var(--blue-dim);   color: var(--blue); }
+    .ct-orange { background: var(--orange-dim); color: var(--orange); }
+    .ct-purple { background: var(--purple-dim); color: var(--purple); }
+    .ct-teal   { background: var(--teal-dim);   color: var(--teal); }
+    .ct-yellow { background: var(--yellow-dim); color: var(--yellow); }
+    .comp-desc { color: var(--muted); line-height: 1.4; }
+
+    .pros-cons {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .pc-col-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+      text-transform: uppercase; margin-bottom: 6px;
+    }
+    .pc-pros .pc-col-title { color: var(--green); }
+    .pc-cons .pc-col-title { color: var(--red); }
+    .pc-item { font-size: 11px; color: var(--muted); padding: 2px 0; display: flex; gap: 5px; }
+    .pc-item::before { flex-shrink: 0; }
+    .pc-pros .pc-item::before { content: '+'; color: var(--green); font-weight: 700; }
+    .pc-cons .pc-item::before { content: '−'; color: var(--red); font-weight: 700; }
+
+    /* ── Comparison matrix ── */
+    .matrix-wrap { overflow-x: auto; margin-bottom: 40px; }
+    .matrix {
+      width: 100%; border-collapse: collapse;
+      background: var(--surface);
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+      min-width: 800px;
+    }
+    .matrix th {
+      padding: 12px 16px; text-align: left;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted); background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .matrix th.opt1 { color: var(--blue); }
+    .matrix th.opt2 { color: var(--green); }
+    .matrix th.opt3 { color: var(--orange); }
+    .matrix td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #1e2138;
+      font-size: 12px; vertical-align: top;
+    }
+    .matrix tr:last-child td { border-bottom: none; }
+    .matrix tr:hover td { background: #1e2138; }
+    .td-feature { color: var(--muted); font-weight: 600; font-size: 12px; }
+
+    .dot { font-size: 15px; }
+    .dot-yes    { color: var(--green); }
+    .dot-no     { color: var(--red); }
+    .dot-part   { color: var(--yellow); }
+    .dot-paid   { color: var(--orange); }
+
+    .cell-detail { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── decision guide ── */
+    .decision-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px; margin-bottom: 40px;
+    }
+    @media (max-width: 900px) { .decision-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .decision-grid { grid-template-columns: 1fr; } }
+
+    .dg-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .dg-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .dg-item {
+      font-size: 12px; color: var(--muted);
+      padding: 5px 0; border-bottom: 1px solid #1e2138;
+      display: flex; gap: 6px; align-items: flex-start;
+    }
+    .dg-item:last-child { border-bottom: none; }
+    .dg-item .arrow { color: var(--green); font-weight: 700; flex-shrink: 0; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 20px 24px;
+      text-align: center; color: var(--muted); font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Observability Stack Options — No Datadog Required</h1>
+  <p>Three open-source / free-tier architectures for the SDG Impact Dashboard · Architecture-only, no code changes yet</p>
+  <div class="badge-row">
+    <span class="badge b-green">Option A: AWS Native (Free Tier)</span>
+    <span class="badge b-blue">Option B: Grafana Stack (Open Source)</span>
+    <span class="badge b-orange">Option C: OpenTelemetry + Hybrid</span>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!--  THREE OPTION CARDS                                   -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <div class="section-title">Three Architecture Options</div>
+  <div class="options-row">
+
+    <!-- ── OPTION A: AWS Native ── -->
+    <div class="opt-card">
+      <div class="opt-header">
+        <div class="opt-num">Option A</div>
+        <div class="opt-title">AWS Native Stack</div>
+        <div class="opt-subtitle">CloudWatch · X-Ray · SNS · AWS-managed only</div>
+      </div>
+      <div class="cost-bar">
+        <div class="cost-label">Cost</div>
+        <div class="cost-pills">
+          <span class="cpill cp-free">CloudWatch Free Tier</span>
+          <span class="cpill cp-low">~$5–20/mo beyond free</span>
+        </div>
+      </div>
+      <div class="opt-body">
+
+        <div class="mini-diagram">
+          <div class="md-layer ml-users">
+            <span class="md-name">Users</span>
+            <span class="md-tools">HTTPS via CloudFront</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-cdn">
+            <span class="md-name">CloudFront + S3</span>
+            <span class="md-tools">Access Logs → S3</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-be">
+            <span class="md-name">ECS Fargate</span>
+            <span class="md-tools">CloudWatch Agent sidecar<br>X-Ray SDK in Node.js</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-db">
+            <span class="md-name">RDS PostgreSQL</span>
+            <span class="md-tools">Performance Insights<br>Enhanced Monitoring</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-obs">
+            <span class="md-name">AWS CloudWatch</span>
+            <span class="md-tools">Metrics · Logs · Alarms · Dashboards</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-alert">
+            <span class="md-name">SNS → Email / Slack</span>
+            <span class="md-tools">Alarm notifications</span>
+          </div>
+        </div>
+
+        <div class="comp-section">
+          <div class="comp-section-title">Components</div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">CloudWatch Logs</span>
+            <span class="comp-desc">Structured logs from ECS tasks. Log groups per service. Metric filters for error rates.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">CloudWatch Metrics</span>
+            <span class="comp-desc">ECS CPU/memory, RDS connections, ALB 5xx rate, request count — auto-collected.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">AWS X-Ray</span>
+            <span class="comp-desc">Distributed tracing. Trace HTTP requests through Express → PostgreSQL. Service map view.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">RDS Performance Insights</span>
+            <span class="comp-desc">Free 7-day retention. Slow queries, wait events, DB load by SQL statement.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">CloudWatch Alarms + SNS</span>
+            <span class="comp-desc">Email or Slack webhook alerts on error rate, latency, CPU, DB connections.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-blue">CloudWatch Synthetics</span>
+            <span class="comp-desc">Canary scripts probe /health and login flow. Uptime monitoring with alerting.</span>
+          </div>
+        </div>
+
+        <div class="pros-cons">
+          <div class="pc-pros">
+            <div class="pc-col-title">Pros</div>
+            <div class="pc-item">No new vendors — all AWS</div>
+            <div class="pc-item">Free tier covers most needs</div>
+            <div class="pc-item">RDS Performance Insights free</div>
+            <div class="pc-item">IAM-native access control</div>
+            <div class="pc-item">Already in your VPC</div>
+          </div>
+          <div class="pc-cons">
+            <div class="pc-col-title">Cons</div>
+            <div class="pc-item">X-Ray UX less polished than Datadog</div>
+            <div class="pc-item">No frontend RUM built-in</div>
+            <div class="pc-item">Dashboards need manual setup</div>
+            <div class="pc-item">Log retention costs add up</div>
+            <div class="pc-item">Limited anomaly detection</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── OPTION B: Grafana Stack ── -->
+    <div class="opt-card recommended">
+      <div class="opt-header">
+        <div class="rec-badge">RECOMMENDED</div>
+        <div class="opt-num">Option B</div>
+        <div class="opt-title">Grafana OSS Stack</div>
+        <div class="opt-subtitle">Grafana · Loki · Tempo · Prometheus · Faro</div>
+      </div>
+      <div class="cost-bar">
+        <div class="cost-label">Cost</div>
+        <div class="cost-pills">
+          <span class="cpill cp-free">Grafana Cloud Free Tier</span>
+          <span class="cpill cp-low">10K metrics · 50GB logs free/mo</span>
+        </div>
+      </div>
+      <div class="opt-body">
+
+        <div class="mini-diagram">
+          <div class="md-layer ml-users">
+            <span class="md-name">Users</span>
+            <span class="md-tools">HTTPS via CloudFront</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-fe">
+            <span class="md-name">React SPA</span>
+            <span class="md-tools">Grafana Faro SDK<br>(RUM + JS errors)</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-be">
+            <span class="md-name">ECS Fargate</span>
+            <span class="md-tools">pino logs → Loki<br>OTEL SDK → Tempo traces<br>prom-client → Prometheus</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-db">
+            <span class="md-name">RDS PostgreSQL</span>
+            <span class="md-tools">postgres_exporter<br>→ Prometheus</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-obs">
+            <span class="md-name">Grafana Cloud</span>
+            <span class="md-tools">Unified dashboards · Alerts · On-call</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-alert">
+            <span class="md-name">Grafana OnCall → Slack / Email</span>
+            <span class="md-tools">Alert routing · Escalation policies</span>
+          </div>
+        </div>
+
+        <div class="comp-section">
+          <div class="comp-section-title">Components</div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Grafana Loki</span>
+            <span class="comp-desc">Log aggregation. Structured JSON from pino shipped via Promtail or Alloy agent. Queryable with LogQL.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Grafana Tempo</span>
+            <span class="comp-desc">Distributed tracing store. Receives OTLP traces from Node.js OpenTelemetry SDK. Trace → log correlation.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Prometheus</span>
+            <span class="comp-desc">Metrics scraping. prom-client exposes /metrics on Node.js. postgres_exporter for DB metrics.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Grafana Faro</span>
+            <span class="comp-desc">Frontend RUM SDK. Core Web Vitals, JS error tracking, session traces — free open-source alternative to Datadog RUM.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Grafana Dashboards</span>
+            <span class="comp-desc">Unified view: logs + traces + metrics in one panel. Pre-built Node.js and PostgreSQL dashboards available.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-orange">Grafana OnCall</span>
+            <span class="comp-desc">Free alert routing to Slack, email, PagerDuty. Escalation policies and on-call schedules.</span>
+          </div>
+        </div>
+
+        <div class="pros-cons">
+          <div class="pc-pros">
+            <div class="pc-col-title">Pros</div>
+            <div class="pc-item">Generous free tier (Grafana Cloud)</div>
+            <div class="pc-item">Full RUM (Faro) — no paid tier needed</div>
+            <div class="pc-item">Industry-standard OSS tools</div>
+            <div class="pc-item">Logs + traces + metrics unified</div>
+            <div class="pc-item">Closest Datadog alternative</div>
+          </div>
+          <div class="pc-cons">
+            <div class="pc-col-title">Cons</div>
+            <div class="pc-item">More moving parts than AWS Native</div>
+            <div class="pc-item">Self-hosted needs infra to run</div>
+            <div class="pc-item">Grafana Cloud = new vendor account</div>
+            <div class="pc-item">Faro still maturing vs Datadog RUM</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── OPTION C: OpenTelemetry Hybrid ── -->
+    <div class="opt-card">
+      <div class="opt-header">
+        <div class="opt-num">Option C</div>
+        <div class="opt-title">OpenTelemetry + Hybrid</div>
+        <div class="opt-subtitle">OTEL Collector · CloudWatch · Jaeger · Sentry</div>
+      </div>
+      <div class="cost-bar">
+        <div class="cost-label">Cost</div>
+        <div class="cost-pills">
+          <span class="cpill cp-free">Sentry Free (5K errors/mo)</span>
+          <span class="cpill cp-free">Jaeger Free (self-hosted)</span>
+          <span class="cpill cp-low">CloudWatch minimal cost</span>
+        </div>
+      </div>
+      <div class="opt-body">
+
+        <div class="mini-diagram">
+          <div class="md-layer ml-users">
+            <span class="md-name">Users</span>
+            <span class="md-tools">HTTPS via CloudFront</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-fe">
+            <span class="md-name">React SPA</span>
+            <span class="md-tools">Sentry SDK<br>(errors + performance)</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-be">
+            <span class="md-name">ECS Fargate</span>
+            <span class="md-tools">OTEL SDK → OTEL Collector<br>Sentry Node SDK</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-obs">
+            <span class="md-name">OTEL Collector (ECS sidecar)</span>
+            <span class="md-tools">Routes traces → Jaeger<br>Metrics → CloudWatch<br>Logs → CloudWatch Logs</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-db">
+            <span class="md-name">Jaeger (ECS service)</span>
+            <span class="md-tools">Distributed trace UI<br>Self-hosted, free</span>
+          </div>
+          <div class="md-arrow">↓</div>
+          <div class="md-layer ml-alert">
+            <span class="md-name">CloudWatch Alarms + Sentry Alerts</span>
+            <span class="md-tools">Infra alerts · Error threshold alerts</span>
+          </div>
+        </div>
+
+        <div class="comp-section">
+          <div class="comp-section-title">Components</div>
+          <div class="comp-item">
+            <span class="comp-tool ct-teal">OpenTelemetry SDK</span>
+            <span class="comp-desc">Vendor-neutral instrumentation. Auto-instruments Express, pg, http. Export to any backend.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-teal">OTEL Collector</span>
+            <span class="comp-desc">ECS sidecar. Receives traces/metrics/logs, routes to Jaeger + CloudWatch. Central control plane.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-teal">Jaeger</span>
+            <span class="comp-desc">Self-hosted distributed tracing UI. Free, battle-tested. Runs as ECS service on same cluster.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-teal">Sentry</span>
+            <span class="comp-desc">Frontend + backend error tracking. Free tier: 5K errors/mo. Source maps, breadcrumbs, release tracking.</span>
+          </div>
+          <div class="comp-item">
+            <span class="comp-tool ct-teal">CloudWatch</span>
+            <span class="comp-desc">Infrastructure metrics and log storage only. Alarms on CPU, memory, DB connections via SNS.</span>
+          </div>
+        </div>
+
+        <div class="pros-cons">
+          <div class="pc-pros">
+            <div class="pc-col-title">Pros</div>
+            <div class="pc-item">Vendor-neutral OTEL instrumentation</div>
+            <div class="pc-item">Sentry free tier very capable</div>
+            <div class="pc-item">Can switch backend later easily</div>
+            <div class="pc-item">Jaeger completely free</div>
+            <div class="pc-item">Future-proof instrumentation</div>
+          </div>
+          <div class="pc-cons">
+            <div class="pc-col-title">Cons</div>
+            <div class="pc-item">Most complex to set up</div>
+            <div class="pc-item">Multiple dashboards — no single pane</div>
+            <div class="pc-item">Jaeger needs its own ECS service</div>
+            <div class="pc-item">No unified log + trace + metric view</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /options-row -->
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!--  FULL ARCHITECTURE DIAGRAMS (one per option)          -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <div class="section-title">Full Architecture — Option A: AWS Native</div>
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:32px;">
+    <pre style="color:var(--text); font-family:'JetBrains Mono','Fira Code','Courier New',monospace; font-size:12px; line-height:1.7; overflow-x:auto;">
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                               USERS / BROWSERS                                  │
+└──────────────────────────────────┬──────────────────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    AWS CloudFront  (CDN + TLS termination)                      │
+│            Access Logs ──────────────────────────────────► S3 (log bucket)     │
+└──────────┬──────────────────────────────────────┬───────────────────────────────┘
+           │ /api/*                               │ /* (static)
+           ▼                                      ▼
+┌──────────────────────────┐         ┌────────────────────────────┐
+│  AWS ALB                 │         │  S3  (React static build)  │
+│  Health checks :80/health│         │  OAI policy                │
+│  SSL offload             │         └────────────────────────────┘
+└──────────┬───────────────┘
+           │
+┌──────────▼───────────────────────────────────────────────────────────────────┐
+│                      ECS Fargate Cluster                                     │
+│                                                                              │
+│  ┌─────────────────────────────────┐  ┌──────────────────────────────────┐  │
+│  │  API Task                       │  │  API Task (scale-out)            │  │
+│  │  Node.js + Express :3000        │  │  Node.js + Express :3000         │  │
+│  │  ┌─────────────────────────┐    │  │  ┌─────────────────────────┐    │  │
+│  │  │ CloudWatch Agent sidecar│    │  │  │ CloudWatch Agent sidecar│    │  │
+│  │  │ Sends logs + metrics    │    │  │  │ Sends logs + metrics    │    │  │
+│  │  └─────────────────────────┘    │  │  └─────────────────────────┘    │  │
+│  │  AWS X-Ray SDK (Node.js)        │  │  AWS X-Ray SDK (Node.js)        │  │
+│  └─────────────────────────────────┘  └──────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────────────────────┘
+           │                            │
+           │ pg Pool                    │ X-Ray traces
+           ▼                            ▼
+┌──────────────────────────┐   ┌─────────────────────────────────────────────┐
+│  RDS PostgreSQL (Multi-AZ│   │          AWS CloudWatch                     │
+│  Primary + Read Replica  │   │                                             │
+│  Performance Insights    │   │  ┌──────────────┐  ┌──────────────────────┐│
+│  Enhanced Monitoring     │   │  │  Log Groups  │  │  Metrics Dashboard   ││
+│  Slow query log → CW     │   │  │  /ecs/api    │  │  ECS CPU/Mem         ││
+└──────────────────────────┘   │  │  /rds/slow   │  │  ALB 5xx rate        ││
+           │                   │  └──────────────┘  │  RDS connections     ││
+           │                   │                    └──────────────────────┘│
+           │                   │  ┌──────────────┐  ┌──────────────────────┐│
+           │                   │  │  X-Ray Traces│  │  CloudWatch Alarms   ││
+           │                   │  │  Service map │  │  SNS → Slack/Email   ││
+           │                   │  │  Query spans │  └──────────────────────┘│
+           │                   │  └──────────────┘                          │
+           │                   │  ┌──────────────────────────────────────┐  │
+           │                   │  │  CloudWatch Synthetics               │  │
+           │                   │  │  Canary: /health probe every 60s    │  │
+           │                   │  │  Canary: login flow browser test    │  │
+           │                   │  └──────────────────────────────────────┘  │
+           └───────────────────┴─────────────────────────────────────────────┘
+    </pre>
+  </div>
+
+  <div class="section-title">Full Architecture — Option B: Grafana Stack (Recommended)</div>
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:32px;">
+    <pre style="color:var(--text); font-family:'JetBrains Mono','Fira Code','Courier New',monospace; font-size:12px; line-height:1.7; overflow-x:auto;">
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                               USERS / BROWSERS                                  │
+└──────────────────────────────────┬──────────────────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           AWS CloudFront (CDN)                                  │
+└──────────┬──────────────────────────────────────┬───────────────────────────────┘
+           │ /api/*                               │ /*
+           ▼                                      ▼
+┌──────────────────┐                  ┌───────────────────────────┐
+│  AWS ALB         │                  │  S3 (React build)         │
+│  Health checks   │                  │  + Grafana Faro SDK       │
+└──────────┬───────┘                  │    (RUM + JS errors       │
+           │                          │     Web Vitals sent to    │
+           │                          │     Grafana Cloud Faro)   │
+           │                          └───────────────────────────┘
+           │
+┌──────────▼───────────────────────────────────────────────────────────────────┐
+│                         ECS Fargate Cluster                                  │
+│                                                                              │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │  API Task  (Node.js + Express)                                        │   │
+│  │  ● pino logger  → stdout  ─────────────────────────────────────┐     │   │
+│  │  ● prom-client  → /metrics ─────────────────────────────────┐  │     │   │
+│  │  ● OTEL SDK     → OTLP traces ──────────────────────────┐   │  │     │   │
+│  └─────────────────────────────────────────────────────────┼───┼──┼─────┘   │
+│                                                             │   │  │         │
+│  ┌──────────────────────────────────────────────────────┐  │   │  │         │
+│  │  Grafana Alloy sidecar (OTEL Collector)              │◄─┘   │  │         │
+│  │  Receives: traces (OTLP), logs (stdout), metrics     │      │  │         │
+│  │  Ships to Grafana Cloud:                             │      │  │         │
+│  │   ├─ Traces  → Grafana Tempo                         │      │  │         │
+│  │   ├─ Logs    → Grafana Loki                          │      │  │         │
+│  │   └─ Metrics → Grafana Mimir (Prometheus)            │      │  │         │
+│  └──────────────────────────────────────────────────────┘      │  │         │
+│                                                                 │  │         │
+│  ┌──────────────────────────────────────────────────────┐      │  │         │
+│  │  postgres_exporter sidecar                           │◄─────┘  │         │
+│  │  Scrapes RDS metrics → Prometheus endpoint           │         │         │
+│  └──────────────────────────────────────────────────────┘         │         │
+└───────────────────────────────────────────────────────────────────┼─────────┘
+                                                                    │
+┌───────────────────────────────────────────────────────────────────▼─────────┐
+│                         Grafana Cloud (Free Tier)                            │
+│                                                                              │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────────────────┐ │
+│  │  Grafana Loki   │  │  Grafana Tempo  │  │  Grafana Mimir (Prometheus) │ │
+│  │  Log queries    │  │  Trace viewer   │  │  Metrics + alerting rules   │ │
+│  │  LogQL search   │  │  Service maps   │  │  prom-client custom metrics │ │
+│  └────────┬────────┘  └────────┬────────┘  └─────────────┬───────────────┘ │
+│           │                    │                          │                  │
+│           └────────────────────┴──────────────────────────┘                 │
+│                                        │                                    │
+│  ┌─────────────────────────────────────▼───────────────────────────────┐   │
+│  │                    Grafana Dashboards (unified)                     │   │
+│  │   Logs panel · Trace panel · Metrics panel · Correlated in one view │   │
+│  │   Pre-built: Node.js, PostgreSQL, ECS, Redis dashboards            │   │
+│  └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+│  ┌────────────────────────────────────┐  ┌───────────────────────────────┐  │
+│  │  Grafana Faro (Frontend RUM)       │  │  Grafana OnCall               │  │
+│  │  Core Web Vitals · JS errors       │  │  Alert routing → Slack/Email  │  │
+│  │  Session traces · Page load        │  │  Escalation policies          │  │
+│  └────────────────────────────────────┘  └───────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────────────────────┘
+    </pre>
+  </div>
+
+  <div class="section-title">Full Architecture — Option C: OpenTelemetry + Hybrid</div>
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:32px;">
+    <pre style="color:var(--text); font-family:'JetBrains Mono','Fira Code','Courier New',monospace; font-size:12px; line-height:1.7; overflow-x:auto;">
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                               USERS / BROWSERS                                  │
+└──────────────────────────────────┬──────────────────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           AWS CloudFront (CDN)                                  │
+└──────────┬──────────────────────────────────────┬───────────────────────────────┘
+           │ /api/*                               │ /*
+           ▼                                      ▼
+┌──────────────────┐                  ┌──────────────────────────────┐
+│  AWS ALB         │                  │  S3 (React build)            │
+└──────────┬───────┘                  │  + Sentry Browser SDK        │
+           │                          │    (JS errors, Web Vitals,   │
+           │                          │     release tracking)        │
+           │                          └──────────────────────────────┘
+           ▼
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                         ECS Fargate Cluster                                  │
+│                                                                              │
+│  ┌──────────────────────────────────────┐                                   │
+│  │  API Task  (Node.js + Express)        │                                   │
+│  │  ● @opentelemetry/sdk-node           │                                   │
+│  │  ● @sentry/node (error capture)      │                                   │
+│  │  ● pino logger → stdout              │                                   │
+│  └──────────────────┬───────────────────┘                                   │
+│                     │ OTLP gRPC                                              │
+│                     ▼                                                        │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │  OpenTelemetry Collector  (ECS sidecar)                              │   │
+│  │                                                                      │   │
+│  │   Receivers: otlp (gRPC/HTTP), prometheus                           │   │
+│  │   Processors: batch, memory_limiter, resourcedetection              │   │
+│  │   Exporters:                                                         │   │
+│  │     traces  ──────────────────────────────────► Jaeger (ECS svc)   │   │
+│  │     metrics ──────────────────────────────────► CloudWatch          │   │
+│  │     logs    ──────────────────────────────────► CloudWatch Logs     │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+│  ┌──────────────────────────────────────┐                                   │
+│  │  Jaeger (ECS Service)                │                                   │
+│  │  Self-hosted · Free                  │                                   │
+│  │  Trace UI on internal ALB            │                                   │
+│  │  In-memory or S3 backend            │                                   │
+│  └──────────────────────────────────────┘                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+           │
+           ├──────────────────────────────────────────────────────────┐
+           │                                                          │
+┌──────────▼─────────────────────┐             ┌─────────────────────▼───────┐
+│  RDS PostgreSQL (Multi-AZ)     │             │  AWS CloudWatch              │
+│  Performance Insights          │             │  Infra metrics + log storage │
+│  Slow query log → CW Logs      │             │  Alarms → SNS → Slack/Email  │
+└────────────────────────────────┘             └────────────────────────────-─┘
+                                                          │
+                                               ┌──────────▼──────────────────┐
+                                               │  Sentry.io (Free Tier)      │
+                                               │  Frontend: JS error tracking│
+                                               │  Backend: exception capture │
+                                               │  5K errors/mo free          │
+                                               │  Source maps, breadcrumbs   │
+                                               └─────────────────────────────┘
+    </pre>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!--  COMPARISON MATRIX                                    -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <div class="section-title">Feature Comparison Matrix</div>
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th style="width:20%">Capability</th>
+          <th class="opt1" style="width:26%">Option A — AWS Native</th>
+          <th class="opt2" style="width:27%">Option B — Grafana Stack</th>
+          <th class="opt3" style="width:27%">Option C — OTEL + Hybrid</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-feature">APM / Distributed Tracing</td>
+          <td><span class="dot dot-part">◑</span> AWS X-Ray<div class="cell-detail">Good but less detailed than Datadog. No auto-instrument for all libs.</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana Tempo + OTEL<div class="cell-detail">Full OTLP traces. Auto-instruments Express, pg. Trace → log correlation.</div></td>
+          <td><span class="dot dot-yes">●</span> Jaeger + OTEL SDK<div class="cell-detail">Vendor-neutral. Jaeger UI self-hosted. Full span detail.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Log Management</td>
+          <td><span class="dot dot-yes">●</span> CloudWatch Logs<div class="cell-detail">Works well. Log Insights query language. 5GB/mo free.</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana Loki<div class="cell-detail">50GB/mo free on Grafana Cloud. LogQL. Correlated with traces.</div></td>
+          <td><span class="dot dot-part">◑</span> CloudWatch Logs<div class="cell-detail">Same as Option A. Separate from trace UI (Jaeger).</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Metrics &amp; Dashboards</td>
+          <td><span class="dot dot-part">◑</span> CloudWatch Dashboards<div class="cell-detail">Functional but limited customization. Manual widget setup.</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana + Prometheus<div class="cell-detail">Best-in-class dashboards. Pre-built templates for Node.js, PG.</div></td>
+          <td><span class="dot dot-part">◑</span> CloudWatch Metrics<div class="cell-detail">Infrastructure metrics only. No unified metrics + trace view.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Frontend RUM</td>
+          <td><span class="dot dot-no">○</span> Not available<div class="cell-detail">CloudWatch Synthetics only (synthetic, not real user data).</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana Faro<div class="cell-detail">Free OSS RUM. Core Web Vitals, JS errors, session traces.</div></td>
+          <td><span class="dot dot-part">◑</span> Sentry Performance<div class="cell-detail">Free tier limited. Good error tracking, basic Web Vitals.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Error Tracking</td>
+          <td><span class="dot dot-part">◑</span> CloudWatch Metric Filters<div class="cell-detail">Count errors in logs. No grouping, no stack traces in alerts.</div></td>
+          <td><span class="dot dot-part">◑</span> Grafana Loki error queries<div class="cell-detail">LogQL can filter errors. No dedicated error grouping.</div></td>
+          <td><span class="dot dot-yes">●</span> Sentry<div class="cell-detail">Best-in-class. Error grouping, fingerprinting, release tracking.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Alerting</td>
+          <td><span class="dot dot-yes">●</span> CloudWatch Alarms + SNS<div class="cell-detail">Reliable. Email, Slack webhook, PagerDuty via SNS.</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana Alerting + OnCall<div class="cell-detail">Unified alert rules across metrics, logs, traces. OnCall routing.</div></td>
+          <td><span class="dot dot-part">◑</span> CW Alarms + Sentry Alerts<div class="cell-detail">Split — infra alerts in CW, error alerts in Sentry. No single pane.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Uptime / Synthetics</td>
+          <td><span class="dot dot-yes">●</span> CloudWatch Synthetics<div class="cell-detail">Canary scripts. Browser + API monitoring. Free 100 canary runs/mo.</div></td>
+          <td><span class="dot dot-yes">●</span> Grafana Synthetic Monitoring<div class="cell-detail">Free tier: 10K checks/mo. HTTP, browser, scripted checks.</div></td>
+          <td><span class="dot dot-part">◑</span> Sentry Crons (limited)<div class="cell-detail">Cron job monitoring only. No browser/HTTP uptime checks.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">DB Query Visibility</td>
+          <td><span class="dot dot-yes">●</span> RDS Performance Insights<div class="cell-detail">Free 7-day retention. Top SQL by wait time. Best for RDS.</div></td>
+          <td><span class="dot dot-yes">●</span> postgres_exporter + Grafana<div class="cell-detail">Detailed DB metrics dashboard. Correlate with app traces.</div></td>
+          <td><span class="dot dot-part">◑</span> CW + OTEL DB spans<div class="cell-detail">DB spans in Jaeger. Infra in CloudWatch. Not unified.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Unified Single Pane</td>
+          <td><span class="dot dot-part">◑</span> Partial<div class="cell-detail">Separate: CW Dashboards, X-Ray, Synthetics consoles.</div></td>
+          <td><span class="dot dot-yes">●</span> Yes<div class="cell-detail">All in Grafana: logs + traces + metrics in one dashboard.</div></td>
+          <td><span class="dot dot-no">○</span> No<div class="cell-detail">3 separate UIs: Jaeger, CloudWatch, Sentry.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Setup Complexity</td>
+          <td><span class="dot dot-yes">●</span> Low<div class="cell-detail">Everything in AWS console. IAM roles, CW agent, done.</div></td>
+          <td><span class="dot dot-part">◑</span> Medium<div class="cell-detail">Grafana Cloud account + Alloy config + prom-client + Faro SDK.</div></td>
+          <td><span class="dot dot-no">○</span> High<div class="cell-detail">OTEL Collector config, Jaeger service, Sentry setup, CW alarms.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Monthly Cost (est.)</td>
+          <td><span style="color:var(--green); font-weight:700;">~$5–20/mo</span><div class="cell-detail">Beyond free tier. CW Logs, Synthetics canaries, X-Ray traces.</div></td>
+          <td><span style="color:var(--green); font-weight:700;">$0 (free tier)</span><div class="cell-detail">Grafana Cloud free: 10K metrics, 50GB logs, 50GB traces/mo.</div></td>
+          <td><span style="color:var(--green); font-weight:700;">~$5–15/mo</span><div class="cell-detail">CW minimal + Sentry free tier + Jaeger ECS task cost.</div></td>
+        </tr>
+        <tr>
+          <td class="td-feature">Vendor Lock-in</td>
+          <td><span class="dot dot-no">○</span> High<div class="cell-detail">Deep AWS lock-in. X-Ray SDK not portable.</div></td>
+          <td><span class="dot dot-part">◑</span> Low–Medium<div class="cell-detail">OTEL-based. Can self-host Grafana stack if needed. Low lock-in.</div></td>
+          <td><span class="dot dot-yes">●</span> Very Low<div class="cell-detail">OTEL is fully vendor-neutral. Swap backends anytime.</div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════ -->
+  <!--  DECISION GUIDE                                       -->
+  <!-- ══════════════════════════════════════════════════════ -->
+  <div class="section-title">Decision Guide — Which Option Fits Your Situation</div>
+  <div class="decision-grid">
+    <div class="dg-card" style="border-color:#1e3a6a;">
+      <div class="dg-title" style="color:var(--blue);">Choose Option A if...</div>
+      <div class="dg-item"><span class="arrow">→</span> You want zero new vendor accounts</div>
+      <div class="dg-item"><span class="arrow">→</span> Your team already knows the AWS console</div>
+      <div class="dg-item"><span class="arrow">→</span> Frontend RUM is not a priority right now</div>
+      <div class="dg-item"><span class="arrow">→</span> You want the fastest possible setup</div>
+      <div class="dg-item"><span class="arrow">→</span> RDS Performance Insights covers most of your DB needs</div>
+    </div>
+    <div class="dg-card" style="border-color:#2a5a3a;">
+      <div class="dg-title" style="color:var(--green);">Choose Option B if... (Recommended)</div>
+      <div class="dg-item"><span class="arrow">→</span> You want the closest Datadog replacement</div>
+      <div class="dg-item"><span class="arrow">→</span> Frontend RUM (Core Web Vitals, JS errors) matters</div>
+      <div class="dg-item"><span class="arrow">→</span> You want logs + traces + metrics in one screen</div>
+      <div class="dg-item"><span class="arrow">→</span> $0 budget — Grafana Cloud free tier is sufficient</div>
+      <div class="dg-item"><span class="arrow">→</span> You want industry-standard tooling for your resume/team</div>
+    </div>
+    <div class="dg-card" style="border-color:#1e3820;">
+      <div class="dg-title" style="color:var(--teal);">Choose Option C if...</div>
+      <div class="dg-item"><span class="arrow">→</span> Vendor lock-in is a hard requirement to avoid</div>
+      <div class="dg-item"><span class="arrow">→</span> You plan to switch observability backends later</div>
+      <div class="dg-item"><span class="arrow">→</span> Error tracking (Sentry) is your top priority</div>
+      <div class="dg-item"><span class="arrow">→</span> Team is comfortable with OTEL configuration</div>
+      <div class="dg-item"><span class="arrow">→</span> You may grow into a paid Grafana or Honeycomb later</div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<footer>
+  SDG Impact Measurement Dashboard · Observability Stack Options · Architecture Review · 2026-02-26
+</footer>
+
+</body>
+</html>
