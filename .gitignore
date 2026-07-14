@@ -33,3 +33,6 @@ keys/*.pem
 
 # Temp
 /tmp/
+
+# Client-confidential briefs (contain third-party PII) — never publish
+Documentations/*.docx
