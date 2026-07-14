@@ -7,7 +7,8 @@ const router: Router = express.Router();
 import jwt from 'jsonwebtoken';
 import { pool, getClient } from '../config/database.js';
 import { prisma } from '../config/prisma.js';
-import { classifyChallengeToIndicators, AI_ENABLED } from '../services/aiClassifier.service.js';
+import { AI_ENABLED } from '../services/aiClassifier.service.js';
+import { suggestIndicatorsForChallenge } from '../services/indicatorSuggest.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -134,50 +135,7 @@ router.post('/challenges/:id/suggest-indicators', async (req: Request, res: Resp
       return;
     }
 
-    const data = [];
-    for (const st of sdgTargets) {
-      const sdg = await prisma.sDG.findUnique({
-        where: { sdgNumber: st.sdgNumber },
-        select: { id: true, name: true },
-      });
-      if (!sdg) continue;
-
-      const inds = await prisma.indicator.findMany({
-        where: { sdgId: sdg.id },
-        select: {
-          indicatorNumber: true,
-          description: true,
-          target: { select: { targetNumber: true } },
-        },
-      });
-      const candidates = inds.map((i) => ({
-        indicatorNumber: i.indicatorNumber,
-        description: i.description,
-        targetNumber: i.target.targetNumber,
-      }));
-      const descByNum = new Map(candidates.map((c) => [c.indicatorNumber, c.description]));
-
-      const suggestions = await classifyChallengeToIndicators(
-        {
-          title,
-          description,
-          sdgNumber: st.sdgNumber,
-          sdgName: st.sdgName ?? sdg.name,
-          targetNumber: st.targetNumber,
-        },
-        candidates,
-        3,
-      );
-
-      data.push({
-        sdgNumber: st.sdgNumber,
-        sdgName: sdg.name,
-        suggestions: suggestions.map((s) => ({
-          ...s,
-          description: descByNum.get(s.indicatorNumber) ?? '',
-        })),
-      });
-    }
+    const data = await suggestIndicatorsForChallenge(prisma, { title, description, sdgTargets });
 
     res.json({ success: true, aiEnabled: AI_ENABLED, data });
   } catch (error: unknown) {

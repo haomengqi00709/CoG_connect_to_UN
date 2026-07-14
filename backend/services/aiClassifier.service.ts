@@ -97,13 +97,149 @@ Pick up to ${maxK} indicator(s) this challenge contributes to. Respond with the 
 }
 
 /** Strip ```json ... ``` fences some models wrap JSON in, then parse. */
-function parseJsonLoose(content: string): { suggestions?: unknown } {
+function parseJsonLoose(content: string): Record<string, unknown> {
   const cleaned = content
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
-  return JSON.parse(cleaned) as { suggestions?: unknown };
+  return JSON.parse(cleaned) as Record<string, unknown>;
+}
+
+const SDG_TITLES: Record<number, string> = {
+  1: 'No Poverty',
+  2: 'Zero Hunger',
+  3: 'Good Health and Well-being',
+  4: 'Quality Education',
+  5: 'Gender Equality',
+  6: 'Clean Water and Sanitation',
+  7: 'Affordable and Clean Energy',
+  8: 'Decent Work and Economic Growth',
+  9: 'Industry, Innovation and Infrastructure',
+  10: 'Reduced Inequalities',
+  11: 'Sustainable Cities and Communities',
+  12: 'Responsible Consumption and Production',
+  13: 'Climate Action',
+  14: 'Life Below Water',
+  15: 'Life on Land',
+  16: 'Peace, Justice and Strong Institutions',
+  17: 'Partnerships for the Goals',
+};
+
+/**
+ * Given a challenge, ask the LLM which UN SDG(s) it most directly contributes to.
+ * Returns 1..maxSdgs goal numbers, most relevant first. Used when the caller
+ * doesn't already know the SDG (fully-automatic mapping).
+ */
+export async function inferSdgs(
+  title: string,
+  description = title,
+  maxSdgs = 3,
+): Promise<number[]> {
+  if (!AI_ENABLED) {
+    throw new Error('LLM not configured — set LLM_API_KEY (Kimi) in backend/.env.local');
+  }
+  const list = Object.entries(SDG_TITLES)
+    .map(([n, name]) => `${n}. ${name}`)
+    .join('\n');
+  const system = `You classify a grassroots citizen sustainability action to the UN Sustainable Development Goal(s) it most directly contributes to.
+Pick 1 to ${maxSdgs} goals, most relevant first. Choose ONLY from the list. Return STRICT JSON: {"sdgs":[<goal numbers>]}.`;
+  const user = `ACTION
+Title: ${title}
+Description: ${description}
+
+SDG GOALS:
+${list}
+
+Which goal(s) does this action contribute to? JSON only.`;
+
+  const res = await client().chat.completions.create({
+    model: LLM_MODEL,
+    temperature: 1,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+  });
+  const parsed = parseJsonLoose(res.choices[0]?.message?.content ?? '{}');
+  const raw = Array.isArray(parsed.sdgs) ? parsed.sdgs : [];
+  const out: number[] = [];
+  const seen = new Set<number>();
+  for (const x of raw) {
+    const n = Number(x);
+    if (Number.isInteger(n) && n >= 1 && n <= 17 && !seen.has(n)) {
+      seen.add(n);
+      out.push(n);
+    }
+    if (out.length >= maxSdgs) break;
+  }
+  return out;
+}
+
+export interface OneShotMapping {
+  sdgNumber: number;
+  indicatorNumber: string;
+  confidence: number;
+  rationale: string;
+}
+
+/**
+ * ONE call: given a challenge, return the SDG(s) AND indicator(s) directly
+ * (no separate SDG-inference + per-SDG pick). ~3x fewer round-trips.
+ * The codes are open-ended, so the CALLER must validate each indicator against
+ * the real UN inventory before trusting it (guards against invented codes).
+ */
+export async function mapChallengeOneShot(
+  title: string,
+  description = title,
+  maxK = 3,
+): Promise<OneShotMapping[]> {
+  if (!AI_ENABLED) {
+    throw new Error('LLM not configured — set LLM_API_KEY (Kimi) in backend/.env.local');
+  }
+  const system = `You map a grassroots citizen sustainability action to the specific UN SDG indicator(s) it most directly CONTRIBUTES TO.
+- Return 1 to ${maxK} mappings, most relevant first.
+- Use REAL UN Global Indicator Framework codes, e.g. "13.2.2", "14.1.1", "16.b.1".
+- UN indicators measure national outcomes — judge by thematic contribution, not direct measurement.
+Return STRICT JSON: {"mappings":[{"sdg":<1-17 integer>,"indicator":"<code>","confidence":<0..1>,"reason":"<one concise sentence>"}]}`;
+  const user = `ACTION
+Title: ${title}
+Description: ${description}
+
+Return the JSON.`;
+
+  const res = await client().chat.completions.create({
+    model: LLM_MODEL,
+    temperature: 1,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+  });
+  const parsed = parseJsonLoose(res.choices[0]?.message?.content ?? '{}');
+  const raw = Array.isArray(parsed.mappings) ? parsed.mappings : [];
+  const out: OneShotMapping[] = [];
+  const seen = new Set<string>();
+  for (const m of raw as Array<Record<string, unknown>>) {
+    const indicatorNumber = String(m.indicator ?? '').trim();
+    const sdgNumber = Number(m.sdg);
+    if (!/^\d{1,2}\.[0-9a-z]{1,2}\.\d{1,2}$/.test(indicatorNumber)) continue; // malformed
+    if (!Number.isInteger(sdgNumber) || sdgNumber < 1 || sdgNumber > 17) continue;
+    if (seen.has(indicatorNumber)) continue;
+    seen.add(indicatorNumber);
+    let conf = Number(m.confidence);
+    if (!Number.isFinite(conf)) conf = 0.5;
+    out.push({
+      sdgNumber,
+      indicatorNumber,
+      confidence: Math.max(0, Math.min(1, conf)),
+      rationale: String(m.reason ?? '').slice(0, 400) || 'AI-selected indicator.',
+    });
+    if (out.length >= maxK) break;
+  }
+  return out;
 }
 
 /**

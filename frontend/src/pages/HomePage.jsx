@@ -8,6 +8,24 @@ import { useTheme } from '../context/ThemeContext';
 
 const cards = [
   {
+    key: 'create',
+    label: 'Create a Challenge',
+    icon: '✨',
+    description:
+      'Type any real-world action and watch the AI map it to the exact UN SDG indicator — live.',
+    path: '/challenges/create',
+    gradient: 'from-fuchsia-500 to-purple-600',
+  },
+  {
+    key: 'challenges',
+    label: 'SDG Challenges',
+    icon: '🎯',
+    description:
+      'Browse challenges and see the specific UN indicator each one maps to — then join and take action.',
+    path: '/challenges',
+    gradient: 'from-teal-500 to-emerald-500',
+  },
+  {
     key: 'legacy',
     label: 'SDG Website',
     icon: '🌍',

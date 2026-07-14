@@ -19,7 +19,7 @@ export function deepCamel(value) {
 export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:3000';
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 120000;
 
 const dispatchSessionExpired = () => {
   window.dispatchEvent(new CustomEvent('auth:session-expired'));

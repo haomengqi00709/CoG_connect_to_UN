@@ -26,6 +26,7 @@
     "prisma:import:actionmap": "dotenv -e .env.local -- tsx prisma/scripts/importActionMap.ts",
     "prisma:classify": "dotenv -e .env.local -- tsx prisma/scripts/classifyChallenges.ts",
     "prisma:classify:eval": "dotenv -e .env.local -- tsx prisma/scripts/classifyChallenges.ts --eval",
+    "prisma:validate:auto": "dotenv -e .env.local -- tsx prisma/scripts/validateAuto.ts",
     "prisma:sql": "dotenv -e .env.local -- sh -c 'psql $DATABASE_URL -f prisma/sql/apply.sql'",
     "prisma:mock": "dotenv -e .env.local -- tsx prisma/mock/index.ts",
     "prisma:mock:reset": "dotenv -e .env.local -- tsx prisma/mock/index.ts --reset",

@@ -26,6 +26,8 @@ export const challengeAPI = {
   getByDifficulty: (difficulty) => api.get(`/challenges/difficulty/${difficulty}`),
   getStats: () => api.get('/challenges/stats'),
   getPerformanceAnalysis: () => api.get('/challenges/performance'),
+  // Public AI demo: map a challenge (title + SDG numbers) → UN indicator(s).
+  suggestIndicators: (data) => api.post('/challenges/suggest-indicators', data),
 };
 
 export const userChallengeAPI = {

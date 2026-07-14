@@ -21,6 +21,7 @@ const SDGDetail = React.lazy(() => import('./pages/SDGDetail'));
 const SDGExplorer = React.lazy(() => import('./pages/SDGExplorer'));
 const ChallengeExplorer = React.lazy(() => import('./pages/ChallengeExplorer'));
 const ChallengeDetail = React.lazy(() => import('./pages/ChallengeDetail'));
+const CreateChallenge = React.lazy(() => import('./pages/CreateChallenge'));
 const Analytics = React.lazy(() => import('./pages/Analytics'));
 const About = React.lazy(() => import('./pages/About'));
 const ApiDocs = React.lazy(() => import('./pages/ApiDocs'));
@@ -125,6 +126,7 @@ function AppShell() {
 
             {/* Challenge Explorer */}
             <Route path="/challenges" element={<ChallengeExplorer />} />
+            <Route path="/challenges/create" element={<CreateChallenge />} />
 
             {/* Challenge Detail page */}
             <Route path="/challenge/:id" element={<ChallengeDetail />} />
