@@ -35,4 +35,7 @@ router.get('/:id/stats', sdgController.getStats);
 // GET /api/sdgs/:id/target-progress - Live progress metrics — no caching.
 router.get('/:id/target-progress', sdgController.getTargetProgress);
 
+// GET /api/sdgs/:id/indicator-progress - Indicator-level rollup — no caching.
+router.get('/:id/indicator-progress', sdgController.getIndicatorProgress);
+
 export default router;

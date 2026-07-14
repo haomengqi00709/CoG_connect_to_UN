@@ -217,6 +217,23 @@ const sdgController = {
       next(error);
     }
   },
+
+  // GET /api/sdgs/:id/indicator-progress
+  // Indicator-level rollup: how many challenges/completions map to each UN
+  // indicator under this SDG (the "actions → measurable indicator" view).
+  getIndicatorProgress: async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params as Record<string, string>;
+      const indicatorProgress = await SDG.getIndicatorProgress(id);
+      res.json({
+        success: true,
+        count: indicatorProgress.length,
+        data: indicatorProgress,
+      });
+    } catch (error: unknown) {
+      next(error);
+    }
+  },
 };
 
 export default sdgController;

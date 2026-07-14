@@ -40,6 +40,11 @@ const AdminChallenges = () => {
   // SDG mapping builder state
   const [selectedSDGs, setSelectedSDGs] = useState([]);
 
+  // AI indicator suggestions
+  const [aiSuggesting, setAiSuggesting] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiEnabled, setAiEnabled] = useState(true);
+
   useEffect(() => {
     fetchChallenges();
     fetchSDGs();
@@ -132,6 +137,48 @@ const AdminChallenges = () => {
         mapping.sdgId === sdgId ? { ...mapping, [field]: value } : mapping,
       ),
     );
+  };
+
+  // Ask the AI classifier to pick specific UN indicators for the selected SDGs,
+  // then auto-fill each mapping's target + indicator with the top suggestion.
+  const handleSuggestIndicators = async () => {
+    if (!formData.title || selectedSDGs.length === 0) {
+      showToast('Add a title and select at least one SDG first.', 'error');
+      return;
+    }
+    const sdgNumbers = selectedSDGs
+      .map((s) => sdgs.find((g) => g.id === s.sdgId)?.sdgNumber)
+      .filter(Boolean);
+    try {
+      setAiSuggesting(true);
+      const resp = await adminAPI.suggestIndicators(
+        editingChallenge?.challengeId || editingChallenge?.id || 'new',
+        { title: formData.title, description: formData.description, sdgNumbers },
+      );
+      const results = resp.data || [];
+      setAiSuggestions(results);
+      setAiEnabled(resp.aiEnabled !== false);
+      // Auto-fill the top suggestion into each selected SDG's target + indicator.
+      setSelectedSDGs((prev) =>
+        prev.map((m) => {
+          const sdgNumber = sdgs.find((g) => g.id === m.sdgId)?.sdgNumber;
+          const top = results.find((x) => x.sdgNumber === sdgNumber)?.suggestions?.[0];
+          if (!top) return m;
+          const targetNumber = top.indicatorNumber.split('.').slice(0, 2).join('.');
+          return { ...m, target_number: targetNumber, indicator_number: top.indicatorNumber };
+        }),
+      );
+      showToast(
+        resp.aiEnabled !== false
+          ? 'AI suggested indicators — review and save.'
+          : 'AI 未配置 — 在 backend/.env.local 填 Kimi key (LLM_API_KEY)。',
+        resp.aiEnabled !== false ? 'success' : 'error',
+      );
+    } catch (err) {
+      showToast(err.message || 'Suggestion failed', 'error');
+    } finally {
+      setAiSuggesting(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -247,7 +294,7 @@ const AdminChallenges = () => {
 
   const getIndicatorsForTarget = (targetNumber) => {
     return indicators.filter(
-      (i) => i.indicator_number && i.indicator_number.startsWith(targetNumber),
+      (i) => i.indicatorNumber && i.indicatorNumber.startsWith(`${targetNumber}.`),
     );
   };
 
@@ -592,6 +639,60 @@ const AdminChallenges = () => {
                   specify their targets/indicators.
                 </p>
 
+                <div style={{ margin: '0.5rem 0' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={aiSuggesting || selectedSDGs.length === 0 || !formData.title}
+                    onClick={handleSuggestIndicators}
+                    title="Use AI to pick specific UN indicators for the selected SDGs"
+                  >
+                    {aiSuggesting ? '✨ Thinking…' : '✨ Suggest indicators (AI)'}
+                  </button>
+                  {aiSuggestions.length > 0 && (
+                    <div
+                      className="ai-suggestions"
+                      style={{
+                        marginTop: '0.75rem',
+                        padding: '0.75rem',
+                        borderRadius: '8px',
+                        background: 'rgba(124,58,237,0.08)',
+                        border: '1px solid rgba(124,58,237,0.25)',
+                      }}
+                    >
+                      {!aiEnabled && (
+                        <p className="help-text" style={{ marginTop: 0 }}>
+                          ⚠️ AI 未配置 — 在 <code>backend/.env.local</code> 填 Kimi key (
+                          <code>LLM_API_KEY</code>)。
+                        </p>
+                      )}
+                      {aiSuggestions.map((r) => (
+                        <div key={r.sdgNumber} style={{ marginBottom: '0.5rem' }}>
+                          <strong>SDG {r.sdgNumber}:</strong>{' '}
+                          {r.suggestions && r.suggestions.length > 0 ? (
+                            r.suggestions.map((s) => (
+                              <span
+                                key={s.indicatorNumber}
+                                title={s.description}
+                                style={{ marginRight: '0.75rem' }}
+                              >
+                                <code>{s.indicatorNumber}</code> ({Math.round(s.confidence * 100)}%)
+                              </span>
+                            ))
+                          ) : (
+                            <em>no candidates</em>
+                          )}
+                          {r.suggestions?.[0]?.rationale && (
+                            <div className="help-text" style={{ marginTop: '0.25rem' }}>
+                              {r.suggestions[0].rationale}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <div className="sdg-selector">
                   {sdgs.map((sdg) => (
                     <div key={sdg.id} className="sdg-checkbox-item">
@@ -644,8 +745,8 @@ const AdminChallenges = () => {
                                 getIndicatorsForTarget(
                                   selectedSDGs.find((s) => s.sdgId === sdg.id).target_number,
                                 ).map((indicator) => (
-                                  <option key={indicator.id} value={indicator.indicator_number}>
-                                    {indicator.indicator_number}:{' '}
+                                  <option key={indicator.id} value={indicator.indicatorNumber}>
+                                    {indicator.indicatorNumber}:{' '}
                                     {indicator.description.substring(0, 60)}...
                                   </option>
                                 ))}

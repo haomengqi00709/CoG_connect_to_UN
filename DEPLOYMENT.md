@@ -46,6 +46,50 @@ http://<EC2_HOST>/          nginx :80
 
 ---
 
+## AI Indicator Engine (Kimi) — First-time Deploy Steps
+
+The challenge → UN-indicator AI engine needs one secret and a one-time DB setup.
+Verified locally with real Kimi: **90.9% top-1 / 100% top-2** agreement vs the expert map.
+
+**Do these once (in order):**
+
+**1. Add the Kimi key as a GitHub secret** (Settings → Secrets and variables → Actions):
+
+| Secret        | Value                                                          |
+| ------------- | -------------------------------------------------------------- |
+| `LLM_API_KEY` | Your Kimi (Moonshot) API key from https://platform.moonshot.ai |
+
+> The deploy workflow writes `LLM_API_KEY`, `LLM_BASE_URL=https://api.moonshot.ai/v1`,
+> and `LLM_MODEL=kimi-k2.5` into the server `.env`. Without the secret, the AI is disabled
+> (the engine fails clearly — it never fabricates a mapping).
+
+**2. Set up the production database** (from your Mac — CI does NOT touch the DB).
+Needs `keys/cogs-ec2.pem` + a filled `backend/.env.remote` (see `.env.remote.example`,
+which now includes the `LLM_*` keys). Each command opens its own SSH tunnel:
+
+```bash
+pnpm db:remote:schema    # prisma db push (adds indicator fields) + apply.sql (relaxed code constraint)
+pnpm db:remote:seed      # SDGs, 169 Targets, 251 UN Indicators, Badges, Layouts
+pnpm db:remote:import    # 21 real CoGs challenges + expert indicators (the gold set)
+# optional — only if you seeded mock/new challenges and want them AI-mapped:
+# pnpm db:remote:classify   # AI-backfills indicatorId via Kimi (needs LLM_API_KEY in .env.remote)
+```
+
+**3. Deploy the code** — trigger GitHub Actions (Actions tab → "Deploy to AWS EC2" →
+Run workflow), or enable push-to-main auto-deploy (see below).
+
+**4. Verify:**
+
+```bash
+curl http://<EC2_HOST>/api/analytics/sdg/indicator-achievement   # returns mapped indicators
+# In the admin UI → Manage Challenges → open a challenge → "✨ Suggest indicators (AI)"
+# should return a Kimi-picked indicator with a rationale.
+```
+
+> Not doing the research-engine (Learn) indicator mapping in this release — challenge mapping only.
+
+---
+
 ## Manual Deployment
 
 ### Prerequisites

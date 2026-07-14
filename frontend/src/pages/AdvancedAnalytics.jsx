@@ -38,6 +38,7 @@ import DropOffPoints from './advanced-analytics/views/challenge-analytics/DropOf
 import SDGSummary from './advanced-analytics/views/sdg-impact/SDGSummary';
 import GoalDistribution from './advanced-analytics/views/sdg-impact/GoalDistribution';
 import TargetAchievement from './advanced-analytics/views/sdg-impact/TargetAchievement';
+import IndicatorAchievement from './advanced-analytics/views/sdg-impact/IndicatorAchievement';
 import Interconnections from './advanced-analytics/views/sdg-impact/Interconnections';
 import ImpactTimeline from './advanced-analytics/views/sdg-impact/ImpactTimeline';
 import PostEngagement from './advanced-analytics/views/social-analytics/PostEngagement';
@@ -258,6 +259,8 @@ const AdvancedAnalyticsContent = () => {
       case 'sdg-targets':
       case 'target-achievement':
         return <TargetAchievement />;
+      case 'indicator-achievement':
+        return <IndicatorAchievement />;
       case 'sdg-connections':
       case 'interconnections':
         return <Interconnections />;

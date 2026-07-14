@@ -20,7 +20,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 import healthRoutes from './routes/health.routes.js';
 
-const app = express();
+const app: express.Application = express();
 const PORT = process.env.PORT || 3000;
 
 // BigInt serialisation — Prisma $queryRaw returns BigInt for COUNT(*) / BIGINT columns.

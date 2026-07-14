@@ -2,6 +2,7 @@
  * @author Nishitha Thatha Anil
  */
 import express, { Request, Response, NextFunction, Router } from 'express';
+import { prisma } from '../config/prisma.js';
 const router: Router = express.Router();
 
 // Import route modules
@@ -55,6 +56,25 @@ router.use('/layouts', layoutRoutes);
 router.use('/leaderboard', leaderboardRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/db', dbRoutes);
+
+// Reference data — the full UN Target / Indicator inventories (used by the
+// admin challenge editor's cascading Target → Indicator dropdowns).
+router.get('/targets', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await prisma.target.findMany({ orderBy: { targetNumber: 'asc' } });
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    next(err);
+  }
+});
+router.get('/indicators', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const data = await prisma.indicator.findMany({ orderBy: { indicatorNumber: 'asc' } });
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Load-test routes are only available outside production
 if (process.env.NODE_ENV !== 'production') {

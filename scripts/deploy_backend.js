@@ -78,6 +78,11 @@ const PROD_ENV = [
   `CORS_ORIGINS=http://${SSH_HOST},http://${SSH_HOST}:3000`,
   `ALLOWED_ORIGINS=http://${SSH_HOST},http://${SSH_HOST}:3000`,
   '',
+  // AI indicator classifier — Kimi (Moonshot), OpenAI-compatible.
+  `LLM_API_KEY=${envVars.LLM_API_KEY || ''}`,
+  `LLM_BASE_URL=${envVars.LLM_BASE_URL || 'https://api.moonshot.ai/v1'}`,
+  `LLM_MODEL=${envVars.LLM_MODEL || 'kimi-k2.5'}`,
+  '',
   'LOG_LEVEL=info',
   'LOG_QUERIES=false',
   'API_VERSION=v1',

@@ -107,6 +107,14 @@ const ChallengeDetail = () => {
     );
   }
 
+  // The specific UN indicator this challenge is mapped to (primary SDG mapping).
+  const mappings = challenge.sdgMappings || challenge.sdg_mappings || [];
+  const primaryMapping = mappings.find((m) => m.isPrimary) || mappings[0];
+  const indicatorNumber = primaryMapping?.indicatorNumber || primaryMapping?.indicator_number;
+  const indicatorDescription =
+    primaryMapping?.indicatorDescription || primaryMapping?.indicator_description;
+  const indicatorSource = primaryMapping?.indicatorSource || primaryMapping?.indicator_source;
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Back Button */}
@@ -136,6 +144,15 @@ const ChallengeDetail = () => {
                     ? `SDG ${sdgNumFromChallenge(challenge)}: ${challenge.sdgName}`
                     : challenge.challengeCode}
                 </Badge>
+              )}
+              {indicatorNumber && (
+                <span
+                  className="text-xs font-semibold px-2 py-1 rounded-full bg-teal-100 text-teal-800"
+                  title={indicatorDescription || ''}
+                >
+                  📏 UN Indicator {indicatorNumber}
+                  {indicatorSource === 'AI' ? ' · ✨ AI' : ''}
+                </span>
               )}
             </div>
 
@@ -179,11 +196,16 @@ const ChallengeDetail = () => {
                 </div>
               )}
 
-              {challenge.indicator_number && (
+              {indicatorNumber && (
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">Indicator</dt>
+                  <dt className="text-sm font-medium text-gray-500">
+                    UN Indicator
+                    {indicatorSource === 'AI' ? ' (✨ AI-mapped)' : ''}
+                    {indicatorSource === 'EDITOR' ? ' (expert-mapped)' : ''}
+                  </dt>
                   <dd className="text-base text-gray-900 mt-1">
-                    {challenge.indicator_number}: {challenge.indicator_description}
+                    <span className="font-mono">{indicatorNumber}</span>
+                    {indicatorDescription ? `: ${indicatorDescription}` : ''}
                   </dd>
                 </div>
               )}

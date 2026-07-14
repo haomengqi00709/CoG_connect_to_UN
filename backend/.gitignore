@@ -22,3 +22,6 @@ logs/
 # SSH keys
 *.pem
 keys/
+
+# Regenerable UN indicator API snapshot (indicators.ts is the committed source)
+prisma/data/un_indicators.raw.json

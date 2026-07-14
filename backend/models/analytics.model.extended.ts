@@ -290,6 +290,83 @@ const AnalyticsExtended = {
     return query(sql);
   },
 
+  /**
+   * C5b: SDG INDICATOR Achievement — indicator-level rollup of citizen actions.
+   * Same shape as target achievement but grouped by the specific UN indicator
+   * each challenge is mapped to (ChallengeSdgMapping.indicatorId). This is what
+   * makes "actions → measurable UN indicator impact" visible.
+   */
+  getSDGIndicatorAchievement: async () => {
+    const sql = `
+      WITH uc_agg AS (
+        SELECT
+          "challengeId",
+          COUNT(*)             FILTER (WHERE "completed" = true)                                              AS total_completions,
+          COALESCE(SUM("quantity") FILTER (WHERE "completed" = true), 0)                                     AS total_impact_quantity,
+          MAX("completedAt")   FILTER (WHERE "completed" = true)                                             AS latest_completion_date,
+          COUNT(*)             FILTER (WHERE "completed" = true AND "completedAt" >= CURRENT_DATE - INTERVAL '30 days') AS completions_last_30_days
+        FROM "UserChallenge"
+        GROUP BY "challengeId"
+      ),
+      ind_users AS (
+        SELECT m."indicatorId", COUNT(DISTINCT uc."userId") AS unique_contributors
+        FROM "ChallengeSdgMapping" m
+        JOIN "UserChallenge" uc ON uc."challengeId" = m."challengeId" AND uc."completed" = true
+        WHERE m."indicatorId" IS NOT NULL
+        GROUP BY m."indicatorId"
+      ),
+      ind_stats AS (
+        SELECT
+          i."id"                                                        AS indicator_id,
+          i."indicatorNumber",
+          i."description"                                               AS indicator_description,
+          t."targetNumber",
+          s."id"                                                        AS sdg_id,
+          s."sdgNumber",
+          s."name"                                                      AS sdg_name,
+          s."color"                                                     AS sdg_color,
+          COUNT(DISTINCT m."challengeId")                               AS total_challenges,
+          COUNT(DISTINCT m."challengeId") FILTER (WHERE c."isActive" = true) AS active_challenges,
+          COALESCE(SUM(ua.total_completions),     0)                    AS total_completions,
+          COALESCE(MAX(iu.unique_contributors),   0)                    AS unique_contributors,
+          COALESCE(SUM(ua.total_impact_quantity), 0)                    AS total_impact_quantity,
+          MAX(ua.latest_completion_date)                                AS latest_completion_date,
+          COALESCE(SUM(ua.completions_last_30_days), 0)                 AS completions_last_30_days,
+          BOOL_OR(m."indicatorSource" = 'AI')                           AS has_ai_mapping,
+          BOOL_OR(m."indicatorSource" = 'EDITOR')                       AS has_expert_mapping
+        FROM "Indicator" i
+        JOIN "SDG" s                       ON i."sdgId"       = s."id"
+        LEFT JOIN "Target" t               ON i."targetId"    = t."id"
+        LEFT JOIN "ChallengeSdgMapping" m  ON m."indicatorId" = i."id"
+        LEFT JOIN "Challenge" c            ON m."challengeId" = c."id"
+        LEFT JOIN uc_agg ua                ON ua."challengeId" = m."challengeId"
+        LEFT JOIN ind_users iu             ON iu."indicatorId" = i."id"
+        GROUP BY i."id", i."indicatorNumber", i."description", t."targetNumber", s."id", s."sdgNumber", s."name", s."color"
+      )
+      SELECT *,
+        CASE
+          WHEN total_challenges = 0                        THEN 0
+          WHEN total_completions >= total_challenges * 100 THEN 100
+          WHEN total_completions >= total_challenges * 50  THEN 75
+          WHEN total_completions >= total_challenges * 20  THEN 50
+          WHEN total_completions >= total_challenges * 5   THEN 25
+          WHEN total_completions > 0                       THEN 10
+          ELSE 0
+        END AS progress_percentage,
+        CASE
+          WHEN total_challenges = 0                        THEN 'Unmapped'
+          WHEN total_completions >= total_challenges * 50  THEN 'On Track'
+          WHEN total_completions >= total_challenges * 20  THEN 'In Progress'
+          WHEN total_completions > 0                       THEN 'Started'
+          ELSE 'Mapped'
+        END AS status
+      FROM ind_stats
+      WHERE total_challenges > 0
+      ORDER BY "sdgNumber", "indicatorNumber"
+    `;
+    return query(sql);
+  },
+
   // ============================================
   // GROUP D: USER & COMMUNITY INSIGHTS
   // ============================================

@@ -160,3 +160,13 @@ export const getSDGTargetAchievement = async (req: Request, res: Response) => {
     err(error, 'Error fetching SDG target achievement', res);
   }
 };
+
+/** C5b: SDG Indicator Achievement — GET /api/analytics/sdg/indicator-achievement */
+export const getSDGIndicatorAchievement = async (req: Request, res: Response) => {
+  try {
+    const data = await Analytics.getSDGIndicatorAchievement();
+    res.json({ success: true, data });
+  } catch (error: unknown) {
+    err(error, 'Error fetching SDG indicator achievement', res);
+  }
+};

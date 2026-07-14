@@ -492,6 +492,14 @@ model ChallengeSdgMapping {
   challengeCode String
   createdAt     DateTime @default(now())
 
+  // ── Indicator-mapping provenance (AI indicator engine) ──────────────────
+  // How the indicatorId above was chosen, so the UI can show AI-vs-expert
+  // and admins can review/override low-confidence AI suggestions.
+  indicatorSource     ContentSource? // AI = classifier, EDITOR = expert/CSV
+  indicatorConfidence Float? // 0..1, set by the AI classifier
+  indicatorRationale  String? // one-line justification (why this indicator)
+  indicatorReviewed   Boolean        @default(false) // an admin confirmed it
+
   challenge Challenge  @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   sdg       SDG        @relation(fields: [sdgId], references: [id])
   target    Target?    @relation(fields: [targetId], references: [id])

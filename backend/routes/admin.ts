@@ -6,6 +6,8 @@ import express, { Request, Response, NextFunction, Router } from 'express';
 const router: Router = express.Router();
 import jwt from 'jsonwebtoken';
 import { pool, getClient } from '../config/database.js';
+import { prisma } from '../config/prisma.js';
+import { classifyChallengeToIndicators, AI_ENABLED } from '../services/aiClassifier.service.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -69,6 +71,119 @@ const adminAuth = (req: Request, res: Response, next: NextFunction): void => {
 };
 
 router.use(adminAuth);
+
+// ── AI INDICATOR SUGGESTIONS ─────────────────────────────────────────────────
+// POST /api/admin/challenges/:id/suggest-indicators
+// Live AI: pick specific UN indicator(s) for a challenge's SDG mapping(s).
+// Read-only — returns ranked suggestions with confidence + rationale; the admin
+// reviews and confirms in AdminChallenges, which persists via the normal update.
+// Optional body { title, description, sdgNumbers } lets the button work on an
+// unsaved draft (no challenge row yet).
+router.post('/challenges/:id/suggest-indicators', async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params as Record<string, string>;
+    const body = (req.body ?? {}) as {
+      title?: string;
+      description?: string;
+      sdgNumbers?: number[];
+    };
+
+    const challenge = await prisma.challenge.findUnique({
+      where: { id },
+      select: {
+        title: true,
+        description: true,
+        sdgMappings: {
+          select: {
+            sdg: { select: { sdgNumber: true, name: true } },
+            target: { select: { targetNumber: true } },
+          },
+        },
+      },
+    });
+
+    const title = body.title ?? challenge?.title ?? '';
+    const description = body.description ?? challenge?.description ?? title;
+
+    let sdgTargets: { sdgNumber: number; sdgName?: string; targetNumber?: string }[] = [];
+    if (Array.isArray(body.sdgNumbers) && body.sdgNumbers.length) {
+      sdgTargets = body.sdgNumbers.map((n) => ({ sdgNumber: Number(n) }));
+    } else if (challenge) {
+      sdgTargets = challenge.sdgMappings.map((m) => ({
+        sdgNumber: m.sdg.sdgNumber,
+        sdgName: m.sdg.name,
+        targetNumber: m.target?.targetNumber,
+      }));
+    }
+
+    if (!title || sdgTargets.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: 'Provide a saved challenge id, or a body with { title, sdgNumbers }.',
+      });
+      return;
+    }
+
+    if (!AI_ENABLED) {
+      res.json({
+        success: true,
+        aiEnabled: false,
+        data: [],
+        message: 'AI not configured — set your Kimi key (LLM_API_KEY) in backend/.env.local',
+      });
+      return;
+    }
+
+    const data = [];
+    for (const st of sdgTargets) {
+      const sdg = await prisma.sDG.findUnique({
+        where: { sdgNumber: st.sdgNumber },
+        select: { id: true, name: true },
+      });
+      if (!sdg) continue;
+
+      const inds = await prisma.indicator.findMany({
+        where: { sdgId: sdg.id },
+        select: {
+          indicatorNumber: true,
+          description: true,
+          target: { select: { targetNumber: true } },
+        },
+      });
+      const candidates = inds.map((i) => ({
+        indicatorNumber: i.indicatorNumber,
+        description: i.description,
+        targetNumber: i.target.targetNumber,
+      }));
+      const descByNum = new Map(candidates.map((c) => [c.indicatorNumber, c.description]));
+
+      const suggestions = await classifyChallengeToIndicators(
+        {
+          title,
+          description,
+          sdgNumber: st.sdgNumber,
+          sdgName: st.sdgName ?? sdg.name,
+          targetNumber: st.targetNumber,
+        },
+        candidates,
+        3,
+      );
+
+      data.push({
+        sdgNumber: st.sdgNumber,
+        sdgName: sdg.name,
+        suggestions: suggestions.map((s) => ({
+          ...s,
+          description: descByNum.get(s.indicatorNumber) ?? '',
+        })),
+      });
+    }
+
+    res.json({ success: true, aiEnabled: AI_ENABLED, data });
+  } catch (error: unknown) {
+    res.status(500).json({ success: false, message: clientError(error as Error) });
+  }
+});
 
 // ── DASHBOARD ANALYTICS ──────────────────────────────────────────────────────
 

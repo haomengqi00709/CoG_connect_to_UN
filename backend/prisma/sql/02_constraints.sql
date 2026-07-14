@@ -109,8 +109,11 @@ ALTER TABLE "Challenge" ADD CONSTRAINT chk_steps_schema
 -- ── ChallengeSdgMapping ───────────────────────────────────────────────────────
 
 ALTER TABLE "ChallengeSdgMapping" DROP CONSTRAINT IF EXISTS chk_challenge_code_format;
+-- SDG code = [goal].[target].[indicator].[challenge]. Target/indicator segments
+-- allow a lowercase letter because the UN framework uses alpha targets
+-- (e.g. 15.a, 16.b, 17.a) — codes like "16.b.1.5005" must be valid.
 ALTER TABLE "ChallengeSdgMapping" ADD CONSTRAINT chk_challenge_code_format
-  CHECK ("challengeCode" ~ '^([1-9]|1[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,6}$');
+  CHECK ("challengeCode" ~ '^([1-9]|1[0-7])\.[0-9a-z]{1,3}\.[0-9a-z]{1,3}\.[0-9]{1,6}$');
 
 
 -- ── UserChallenge ─────────────────────────────────────────────────────────────

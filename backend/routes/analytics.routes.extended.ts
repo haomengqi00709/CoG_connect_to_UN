@@ -68,6 +68,7 @@ router.get('/sdg/impact-units', analyticsExtended.getImpactUnitAnalysis);
 
 // C5: SDG Target Achievement Tracking
 router.get('/sdg/target-achievement', analyticsExtended.getSDGTargetAchievement);
+router.get('/sdg/indicator-achievement', analyticsExtended.getSDGIndicatorAchievement);
 
 // ============================================
 // GROUP D: USER & COMMUNITY INSIGHTS

@@ -5,6 +5,7 @@
  * Creates:
  *   1. SDGs (17 rows)
  *   2. Targets (169 rows, one per UN SDG target)
+ *   2b. Indicators (full UN indicator inventory, from data/indicators.ts)
  *   3. AppConfigs (feature flags + navigation)
  *   4. Badges (12 badge definitions)
  *   5. PageLayouts (home, daily-quests — server-driven UI base layouts)
@@ -19,6 +20,7 @@
 import { PrismaClient } from '@prisma/client';
 import { SDGS } from './data/sdgs.js';
 import { TARGETS } from './data/targets.js';
+import { INDICATORS } from './data/indicators.js';
 import { BADGES } from './data/badges.js';
 
 const prisma = new PrismaClient();
@@ -153,6 +155,7 @@ async function main() {
   // ── 2. Targets ───────────────────────────────────────────────────────────
   console.log('🎯  Seeding Targets (169)...');
   let targetCount = 0;
+  const targetMap = new Map<string, string>(); // `${sdgId}|${targetNumber}` → target id
 
   for (const t of TARGETS) {
     const sdgId = sdgMap.get(t.sdg_number);
@@ -161,11 +164,13 @@ async function main() {
       continue;
     }
 
-    await prisma.target.upsert({
+    const target = await prisma.target.upsert({
       where: { sdgId_targetNumber: { sdgId, targetNumber: t.target_number } },
       update: { description: t.description },
       create: { sdgId, targetNumber: t.target_number, description: t.description },
+      select: { id: true },
     });
+    targetMap.set(`${sdgId}|${t.target_number}`, target.id);
 
     targetCount++;
     if (targetCount % 30 === 0) {
@@ -173,6 +178,43 @@ async function main() {
     }
   }
   process.stdout.write(`\r   Targets: ${targetCount} / ${TARGETS.length} (done)\n\n`);
+
+  // ── 2b. Indicators ───────────────────────────────────────────────────────
+  // Full official UN indicator inventory (data/indicators.ts, generated from the
+  // UN SDG API). This is the "inventory" the AI classifier picks specific
+  // indicators from when mapping each challenge — see prisma/scripts/classifyChallenges.ts.
+  console.log('📏  Seeding Indicators (UN inventory)...');
+  let indicatorCount = 0;
+  let indicatorSkipped = 0;
+
+  for (const ind of INDICATORS) {
+    const sdgId = sdgMap.get(ind.sdg_number);
+    const targetId = sdgId ? targetMap.get(`${sdgId}|${ind.target_number}`) : undefined;
+    if (!sdgId || !targetId) {
+      indicatorSkipped++;
+      continue;
+    }
+
+    await prisma.indicator.upsert({
+      where: { sdgId_indicatorNumber: { sdgId, indicatorNumber: ind.indicator_number } },
+      update: { description: ind.description, targetId },
+      create: {
+        sdgId,
+        targetId,
+        indicatorNumber: ind.indicator_number,
+        description: ind.description,
+      },
+    });
+
+    indicatorCount++;
+    if (indicatorCount % 40 === 0) {
+      process.stdout.write(`\r   Indicators: ${indicatorCount} / ${INDICATORS.length}`);
+    }
+  }
+  process.stdout.write(`\r   Indicators: ${indicatorCount} / ${INDICATORS.length} (done)`);
+  if (indicatorSkipped)
+    process.stdout.write(`  [${indicatorSkipped} skipped — no matching target]`);
+  process.stdout.write('\n\n');
 
   // ── 3. AppConfigs ────────────────────────────────────────────────────────
   console.log('⚙️   Seeding AppConfigs...');
@@ -218,6 +260,7 @@ async function main() {
   console.log('✅  Foundation seed complete!\n');
   console.log(`   SDGs:        17`);
   console.log(`   Targets:     ${targetCount}`);
+  console.log(`   Indicators:  ${indicatorCount}`);
   console.log(`   AppConfigs:  ${APP_CONFIGS.length}`);
   console.log(`   Badges:      ${BADGES.length}`);
   console.log(`   Layouts:     ${PAGE_LAYOUTS.length}`);

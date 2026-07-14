@@ -62,6 +62,7 @@ const sidebarConfig = [
       { id: 'sdg-summary', label: 'SDG Summary', icon: '📋' },
       { id: 'goal-distribution', label: 'Goal Distribution', icon: '📊' },
       { id: 'target-achievement', label: 'Target Achievement', icon: '🎯' },
+      { id: 'indicator-achievement', label: 'Indicator Achievement', icon: '📏' },
       { id: 'interconnections', label: 'Interconnections', icon: '🔗' },
       { id: 'impact-timeline', label: 'Impact Over Time', icon: '📈' },
       { id: 'sdg-deep-dive', label: 'SDG Deep Dive', icon: '🔬' },

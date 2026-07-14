@@ -11,6 +11,7 @@ export const sdgAPI = {
   },
   getStats: (id, period = 'month') => api.get(`/sdgs/${id}/stats?period=${period}`),
   getTargetProgress: (id) => api.get(`/sdgs/${id}/target-progress`),
+  getIndicatorProgress: (id) => api.get(`/sdgs/${id}/indicator-progress`),
 };
 
 export const challengeAPI = {

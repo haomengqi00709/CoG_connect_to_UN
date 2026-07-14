@@ -44,6 +44,7 @@ export const analyticsAPI = {
   getSDGCoverageByAgeGroup: () => api.get('/analytics/sdg/age-group-coverage'),
   getImpactUnitAnalysis: () => api.get('/analytics/sdg/impact-units'),
   getSDGTargetAchievement: () => api.get('/analytics/sdg/target-achievement'),
+  getSDGIndicatorAchievement: () => api.get('/analytics/sdg/indicator-achievement'),
 
   // Group D — Community
   getTopContributorsBySDG: (p = {}) => api.get(`/analytics/community/top-contributors-sdg${q(p)}`),

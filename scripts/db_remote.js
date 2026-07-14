@@ -31,8 +31,10 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const SCHEMA = process.argv.includes('--schema');
 const SEED = process.argv.includes('--seed');
 const MOCK = process.argv.includes('--mock');
-// No specific flag = full setup (schema + seed + mock)
-const FULL = !RESET && !SCHEMA && !SEED && !MOCK && !DRY_RUN;
+const IMPORT = process.argv.includes('--import'); // CoGs action map (21 real challenges + expert indicators)
+const CLASSIFY = process.argv.includes('--classify'); // AI-backfill indicator mappings (needs LLM_API_KEY)
+// No specific flag = full setup (schema + seed + import + mock)
+const FULL = !RESET && !SCHEMA && !SEED && !MOCK && !IMPORT && !CLASSIFY && !DRY_RUN;
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const BACKEND = path.resolve(REPO_ROOT, 'backend');
@@ -54,7 +56,9 @@ if (fs.existsSync(envRemotePath)) {
     });
 } else {
   console.error(`ERROR: backend/.env.remote not found at ${envRemotePath}`);
-  console.error('       Copy backend/.env.remote.example → backend/.env.remote and fill in values.');
+  console.error(
+    '       Copy backend/.env.remote.example → backend/.env.remote and fill in values.',
+  );
   process.exit(1);
 }
 
@@ -124,7 +128,10 @@ async function pgQuery(connStr, sql) {
   if (SCHEMA) console.log('  Mode: schema only (prisma db push + apply.sql)');
   if (SEED) console.log('  Mode: seed only (foundation seed)');
   if (MOCK) console.log('  Mode: mock only (mock data)');
-  if (FULL) console.log('  Mode: full setup (schema + seed + mock, no reset)');
+  if (IMPORT)
+    console.log('  Mode: import only (CoGs action map — real challenges + expert indicators)');
+  if (CLASSIFY) console.log('  Mode: classify only (AI indicator backfill)');
+  if (FULL) console.log('  Mode: full setup (schema + seed + import + mock, no reset)');
 
   // ── Open tunnel (native SSH process — not Node.js in-memory) ────────
   // Using a real OS ssh process means execSync child processes can freely
@@ -189,7 +196,8 @@ async function pgQuery(connStr, sql) {
         `Recreate database "${DB_NAME}"`,
         'prisma db push (create all tables)',
         'apply.sql (views, indexes, triggers)',
-        'prisma/seed.ts (SDGs, Targets, Badges, Layouts)',
+        'prisma/seed.ts (SDGs, Targets, Indicators, Badges, Layouts)',
+        'prisma/scripts/importActionMap.ts (real CoGs challenges + expert indicators)',
         'prisma/mock/index.ts (users, challenges, posts, social, research)',
       ];
       await confirm({
@@ -201,6 +209,8 @@ async function pgQuery(connStr, sql) {
       const steps = [];
       if (SCHEMA || FULL) steps.push('prisma db push', 'apply.sql');
       if (SEED || FULL) steps.push('prisma/seed.ts');
+      if (IMPORT || FULL) steps.push('prisma/scripts/importActionMap.ts');
+      if (CLASSIFY) steps.push('prisma/scripts/classifyChallenges.ts (AI backfill)');
       if (MOCK || FULL) steps.push('prisma/mock/index.ts');
       if (steps.length > 0) {
         await confirm({
@@ -241,8 +251,20 @@ async function pgQuery(connStr, sql) {
 
     // ── Foundation seed ──────────────────────────────────────────────
     if (RESET || SEED || FULL) {
-      console.log('\n─── Foundation seed (SDGs, Targets, Badges, Layouts)...');
+      console.log('\n─── Foundation seed (SDGs, Targets, Indicators, Badges, Layouts)...');
       run('prisma seed', 'pnpm exec tsx prisma/seed.ts');
+    }
+
+    // ── Action map import (real challenges + expert indicators) ──────
+    if (RESET || IMPORT || FULL) {
+      console.log('\n─── Importing CoGs action map (real challenges + expert indicators)...');
+      run('import action map', 'pnpm exec tsx prisma/scripts/importActionMap.ts');
+    }
+
+    // ── AI indicator backfill (needs LLM_API_KEY in .env.remote) ─────
+    if (CLASSIFY) {
+      console.log('\n─── AI indicator backfill (Kimi)...');
+      run('classify challenges', 'pnpm exec tsx prisma/scripts/classifyChallenges.ts');
     }
 
     // ── Mock data ────────────────────────────────────────────────────

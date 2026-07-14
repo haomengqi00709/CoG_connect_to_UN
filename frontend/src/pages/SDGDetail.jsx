@@ -23,6 +23,7 @@ const SDGDetail = () => {
   const [recentActions, setRecentActions] = useState([]);
   const [timeline, setTimeline] = useState([]);
   const [targetProgress, setTargetProgress] = useState([]);
+  const [indicatorProgress, setIndicatorProgress] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -45,6 +46,7 @@ const SDGDetail = () => {
         statsResponse,
         timelineResponse,
         targetProgressResponse,
+        indicatorProgressResponse,
       ] = await Promise.all([
         sdgAPI.getDetails(id),
         sdgAPI.getChallenges(id),
@@ -52,6 +54,7 @@ const SDGDetail = () => {
         sdgAPI.getStats(id, 'month'),
         userChallengeAPI.getTimeline({ sdg_id: id, interval: 'day', limit: 30 }),
         sdgAPI.getTargetProgress(id),
+        sdgAPI.getIndicatorProgress(id),
       ]);
 
       setSdg(detailsResponse.data || {});
@@ -60,6 +63,7 @@ const SDGDetail = () => {
       setStats(statsResponse.data || {});
       setTimeline(timelineResponse.data || []);
       setTargetProgress(targetProgressResponse.data || []);
+      setIndicatorProgress(indicatorProgressResponse.data || []);
     } catch (err) {
       console.error('Error fetching SDG data:', err);
       setError(err.message || 'Failed to load SDG data');
@@ -316,6 +320,56 @@ const SDGDetail = () => {
                   Progress is calculated based on action completion rate. Target achievement =
                   (actions completed / challenges available) × 10
                 </p>
+              </div>
+            </Card>
+          )}
+
+          {/* Indicator Progress — how many challenges/actions map to each specific UN indicator */}
+          {indicatorProgress && indicatorProgress.length > 0 && (
+            <Card>
+              <h3 className="text-lg font-bold text-gray-900 mb-1">Indicator Progress</h3>
+              <p className="text-xs text-gray-500 mb-4">
+                Actions mapped to specific UN indicators — the measurable unit each challenge
+                contributes to.
+              </p>
+              <div className="space-y-3">
+                {[...indicatorProgress]
+                  .sort(
+                    (a, b) =>
+                      Number(b.challengeCount ?? b.challenge_count ?? 0) -
+                      Number(a.challengeCount ?? a.challenge_count ?? 0),
+                  )
+                  .map((ind) => {
+                    const challenges = Number(ind.challengeCount ?? ind.challenge_count ?? 0);
+                    const completions = Number(ind.completionCount ?? ind.completion_count ?? 0);
+                    const mapped = challenges > 0;
+                    return (
+                      <div
+                        key={ind.indicatorId ?? ind.indicator_id}
+                        className={`flex items-start gap-3 ${mapped ? '' : 'opacity-50'}`}
+                      >
+                        <span
+                          className="font-mono text-xs px-2 py-1 rounded shrink-0"
+                          style={{
+                            backgroundColor: `${sdg?.color || '#3b82f6'}20`,
+                            color: sdg?.color || '#3b82f6',
+                          }}
+                        >
+                          {ind.indicatorNumber ?? ind.indicator_number}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs text-gray-700 leading-snug">
+                            {ind.indicatorDescription ?? ind.indicator_description}
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            {mapped
+                              ? `${formatNumber(challenges)} challenge${challenges === 1 ? '' : 's'} · ${formatNumber(completions)} completions`
+                              : 'No challenge mapped yet'}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
             </Card>
           )}

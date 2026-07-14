@@ -15,6 +15,10 @@ export const adminAPI = {
   getChallengeById: (id) => api.get(`/admin/challenges/${id}`),
   createChallenge: (data) => api.post('/admin/challenges', data),
   updateChallenge: (id, data) => api.put(`/admin/challenges/${id}`, data),
+  // Live AI: suggest specific UN indicators for a challenge's SDG(s).
+  // id may be a saved challenge id, or 'new' with { title, description, sdgNumbers }.
+  suggestIndicators: (id, data = {}) =>
+    api.post(`/admin/challenges/${id || 'new'}/suggest-indicators`, data),
   deleteChallenge: (id) => api.delete(`/admin/challenges/${id}`),
   getUserChallenges: (params = {}) => {
     const qs = new URLSearchParams(params).toString();

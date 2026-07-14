@@ -25,6 +25,8 @@
     "db:remote:reset": "node scripts/db_remote.js --reset",
     "db:remote:schema": "node scripts/db_remote.js --schema",
     "db:remote:seed": "node scripts/db_remote.js --seed",
+    "db:remote:import": "node scripts/db_remote.js --import",
+    "db:remote:classify": "node scripts/db_remote.js --classify",
     "db:remote:mock": "node scripts/db_remote.js --mock",
     "db:remote:dry": "node scripts/db_remote.js --dry-run",
     "deploy:backend": "node scripts/deploy_backend.js",
